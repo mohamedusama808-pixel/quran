@@ -1,9 +1,9 @@
 /* مصحف service worker — offline first */
-const V = 'mushaf-v1';
+const V = 'mushaf-v2';
 const CORE = [
   './', 'index.html', 'app.css', 'app.js', 'manifest.webmanifest', 'licences.html',
   'data/quran.js', 'data/pages.js', 'data/topics.js',
-  'fonts/AmiriQuran-Regular.ttf', 'icons/icon-192.png'
+  'fonts/OldMadina-Regular.woff2', 'fonts/OldMadina-OFL.txt', 'fonts/AmiriQuran-Regular.ttf', 'icons/icon-192.png'
 ];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));

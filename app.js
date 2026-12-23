@@ -101,7 +101,7 @@
       frag.appendChild(line);
     });
     pageEl.replaceChildren(frag);
-    justifyLines();
+    fitPage();
     var su0 = pageSu[S.page][0], su1 = pageSu[S.page][1];
     $('#surahName').textContent = su0 === su1 ? Q.surahs[su0 - 1].name : Q.surahs[su0 - 1].name + ' ← ' + Q.surahs[su1 - 1].name;
     $('#posInfo').textContent = 'الجزء ' + ar(juzOf(S.page)) + ' · صفحة ' + ar(S.page + 1) + ' من ' + ar(TOTAL);
@@ -115,6 +115,31 @@
     updateKhatma();
     document.title = Q.surahs[su0 - 1].name + ' · مصحف';
     toHash();
+  }
+
+  // Fit the page to its own widest line, then justify what is left.
+  // The 604-page grid comes from the Madinah mushaf, whose letters are narrower than ours,
+  // so each page gets its own type size; within a page every line keeps the same size.
+  function fitPage() {
+    var cs = getComputedStyle(pageEl);
+    var W = pageEl.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    var lines = pageEl.querySelectorAll('.ln');
+    if (!lines.length) return;
+    pageEl.style.fontSize = curFs.toFixed(2) + 'px';
+    var maxNat = 0;
+    for (var i = 0; i < lines.length; i++) {
+      var ws = lines[i].children, nat = 0;
+      for (var j = 0; j < ws.length; j++) nat += ws[j].getBoundingClientRect().width;
+      if (nat > maxNat) maxNat = nat;
+    }
+    var scale = maxNat > 0 ? W / maxNat : 1;
+    scale = Math.max(0.8, Math.min(1.6, scale));
+    var availH = (stage.clientHeight || 600) - 14 - padY;
+    var fs = Math.min(curFs * scale, availH / (15 * 1.72));
+    pageEl.style.fontSize = fs.toFixed(2) + 'px';
+    var lh = Math.max(fs * 1.72, Math.min(availH / 15, fs * 2.6));
+    pageEl.style.setProperty('--lh', lh.toFixed(1) + 'px');
+    justifyLines();
   }
 
   // Real mushaf justification without touching the text: every line hugs the right edge and
@@ -131,6 +156,8 @@
       if (n < 2) continue;
       var natural = 0;
       for (var j = 0; j < n; j++) natural += ws[j].getBoundingClientRect().width;
+      var fill = natural / W;
+      if (fill < 0.72) { line.style.justifyContent = 'center'; continue; }
       var g = (W - natural) / (n - 1);
       if (g > 0) line.style.gap = Math.min(g, cap).toFixed(2) + 'px';
     }
@@ -381,6 +408,7 @@
     var lh = Math.max(fs * 1.72, Math.min(availH / 15, fs * 2.6));
     pageEl.style.setProperty('--lh', lh.toFixed(1) + 'px');
     stage.style.justifyContent = z > 1.01 ? 'flex-start' : 'center';
+    if (pageEl.querySelector('.ln')) fitPage();
   }
 
   /* ---------------- gestures ---------------- */
@@ -463,12 +491,42 @@
     try { history.replaceState(null, '', '#p=' + (S.page + 1)); } catch (e) {}
   }
 
+
+  /* ---- optional continuous-column view (preview mode: ?flow) ---- */
+  function renderFlow() {
+    var su = pageSu[S.page][0];
+    var box = document.createElement('div');
+    box.className = 'page flow';
+    box.style.display = 'block';
+    box.style.lineHeight = '2.35';
+    box.style.textAlign = 'right';
+    var startA = 1;
+    P[S.page].forEach(function (ln) { if (ln.g && ln.g.length) ln.g.forEach(function (sg) { if (startA === 1 && sg.a > 1) startA = Math.min(startA === 1 ? sg.a : startA, sg.a); }); });
+    var band = document.createElement('div'); band.className = 'band'; band.style.height = 'auto'; band.textContent = 'سُورَةُ ' + Q.surahs[su - 1].name; box.appendChild(band);
+    if (su !== 1 && su !== 9) { var bi = document.createElement('div'); bi.className = 'bis'; bi.style.height = 'auto'; bi.textContent = Q.bismillah; box.appendChild(bi); }
+    var words0 = Q.surahs[su - 1].ayat;
+    for (var a = 1; a <= words0.length; a++) {
+      var words = words0[a - 1], t = topicOf(su, a), span = document.createElement('span');
+      span.style.display = 'inline';
+      for (var i = 0; i < words.length; i++) {
+        var w = document.createElement('span'); w.className = 'w'; if (t) w.dataset.t = t; w.textContent = words[i];
+        span.appendChild(w); span.appendChild(document.createTextNode(' '));
+      }
+      var m = document.createElement('span'); m.className = 'mk'; m.textContent = ar(a); span.appendChild(m);
+      span.appendChild(document.createTextNode(' '));
+      box.appendChild(span);
+    }
+    pageEl.replaceChildren(box);
+    pageEl.style.fontSize = '18.6px';
+    pageEl.style.width = '374px';
+  }
+
   /* ---------------- boot ---------------- */
   applyTheme();
   fromHash();
   applyTopicMode();
   fit();
-  render();
+  if (location.search.indexOf('flow') >= 0) { renderFlow(); } else { render(); }
   window.addEventListener('resize', function () { fit(); render(); });
   window.addEventListener('orientationchange', function () { setTimeout(function () { fit(); render(); }, 250); });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});

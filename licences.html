@@ -21,7 +21,7 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:12px}
 <body>
 <main>
 <h1>الترخيص والمصادر</h1>
-<div class="small">كل حاجة في التطبيق ده ليها ترخيص معروف ومكتوب تحت. مفيش هنا أي مادة من مصحف المدينة المطبوع — لا صفحاته ولا ترقيمه ولا خطه.</div>
+<div class="small">كل حاجة في التطبيق ده ليها ترخيص معروف ومكتوب تحت: النص من Tanzil، الخط من DigitalKhatt برخصة OFL، وترتيب الصفحات (٦٠٤ صفحة × ١٥ سطر) من مستودع مرخّص MIT. مفيش أي صورة صفحة ولا خط من مجمع الملك فهد.</div>
 
 <h2>١. النص القرآني</h2>
 <p><b>Tanzil Quran Text (Uthmani, Version 1.1)</b> — الرخصة: <b>Creative Commons Attribution 3.0</b>.</p>
@@ -53,14 +53,15 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:12px}
 <p class="small">المصدر: <a href="https://tanzil.net/">tanzil.net</a> — <a href="https://tanzil.net/docs/text_license">نص الترخيص</a></p>
 
 <h2>٢. الخط</h2>
-<p><b>Amiri Quran</b> — الرخصة: <b>SIL Open Font License 1.1</b>.</p>
-<pre>Copyright 2010-2022 The Amiri Quran Project Authors (https://github.com/aliftype/amiri).
+<p><b>DigitalKhatt Old Madina</b> — الرخصة: <b>SIL Open Font License 1.1</b>.</p>
+<pre>Copyright © 2023-present DigitalKhatt contributors
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
 https://openfontlicense.org</pre>
-<p class="small">ملف الترخيص كامل مع الخط في <code>fonts/OFL.txt</code>. الرخصة بتسمح بالاستخدام والتضمين في تطبيق مجاني أو مدفوع، وبتمنع بيع الخط نفسه لوحده.</p>
-<p class="small">المصدر: <a href="https://github.com/aliftype/amiri">github.com/aliftype/amiri</a> — <a href="https://github.com/google/fonts/blob/main/ofl/amiriquran/OFL.txt">نص رخصة OFL</a></p>
+<p class="small">ملف الترخيص كامل مع الخط في <code>fonts/OldMadina-OFL.txt</code>. الخط منزّل من مستودع DigitalKhatt ومحوّل من TTF إلى WOFF2 بس (نفس الخط، ضغط للملف — مفيش أي تعديل في الرسم). الرخصة بتسمح بالتضمين وإعادة التوزيع مع التطبيق، وبتمنع بيع الخط لوحده.</p>
+<p class="small">المصدر: <a href="https://github.com/DigitalKhatt/oldmadinafont">github.com/DigitalKhatt/oldmadinafont</a> — <a href="https://openfontlicense.org">نص رخصة OFL</a></p>
+<p class="small">ومعاه <b>Amiri Quran</b> (SIL OFL 1.1، <code>fonts/OFL.txt</code>) كخط احتياطي لو الأول مش موجود.</p>
 
 <h2>٣. معاني الكلمات</h2>
 <p>معاني الكلمات كلمة بكلمة من <b>Quran.com</b> (واجهة <code>api.quran.com</code>)، وهي مبنية على <b>Quranic Arabic Corpus</b> — © Kais Dukes، بترخيص GNU العام، ومصدره <a href="http://corpus.quran.com">corpus.quran.com</a>.</p>
@@ -70,10 +71,14 @@ https://openfontlicense.org</pre>
 <p>تقسيم سورة الملك لستة مواضيع من كتاب <b>«التفسير الموضوعي لسور القرآن الكريم»</b>. التقسيم من الكتاب، والألوان والواجهة من عندنا.</p>
 
 <h2>٥. الترقيم والصفحات</h2>
-<p>التطبيق ٧٢١ صفحة، ١٥ سطر في الصفحة، بترقيم وتنسيق عملناه إحنا. مش ترقيم مصحف المدينة (٦٠٤ صفحة) ومش صفحاته.</p>
+<p>التطبيق ٦٠٤ صفحة، ١٥ سطر في الصفحة — نفس تقسيم صفحات مصحف المدينة النبوية (طبعة ١٤٤١هـ).</p>
+<p><b>بيانات تخطيط الصفحات</b> من <b>quran-qcf4</b> (github.com/MohamadHajjRabee/quran-qcf4)، ورخصتها <b>MIT</b>: «Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files... to deal in the Software without restriction». البيانات دي بتقول بس أي كلمة في أي سطر في أي صفحة — مجرد ترتيب، مش نص.</p>
+<p class="small">خطوط QCF4 اللي في نفس المستودع <b>مش مستخدمة ومش موجودة في التطبيق</b>، ومستودعهم نفسه بيقول إنها مش داخلة تحت MIT: «The font files in fonts/ and fonts-woff2/ are not covered by the MIT license... Redistribution, modification, or commercial use of the font files without explicit permission from the original rights holders is not permitted».</p>
+<p class="small">كل حرف في الصفحة جاي من نص Tanzil زي ما هو — التخطيط بس هو اللي من quran-qcf4. الكلمات كلها موجودة مرة واحدة بالظبط: ٧٧٬٨٨١ كلمة من غير تكرار ولا نقص.</p>
+<p class="small">ملاحظة أمانة: التخطيط ده طبعة ١٤٤١هـ، وفي ٣٦ صفحة من الـ٦٠٤ آية بتقع في الصفحة اللي قبلها أو بعدها مقارنة بطبعة ١٤٢١هـ المشهورة. مفيش آية ناقصة ولا زيادة — الفرق في مكان قطع الصفحة بس.</p>
 
 <h2>٦. اللي مش مستخدم</h2>
-<p>مفيش أي صفحة من مصحف المدينة النبوية ولا خطه ولا ترقيمه. حقوق مصحف المدينة لمجمع الملك فهد محفوظة، وموقعهم مش بيسمح بإعادة التوزيع.</p>
+<p>مفيش أي صورة صفحة من مصحف المدينة، ولا خط من خطوط مجمع الملك فهد (لا Uthmanic Hafs ولا QCF)، ولا ملفاتهم. اللي مستخدم من التقسيم هو ترتيب الصفحات والسطور كبيانات، من مستودع مرخّص MIT زي ما هو مكتوب فوق.</p>
 
 <p class="small" style="margin-top:26px"><a href="index.html">→ رجوع للمصحف</a></p>
 </main>
