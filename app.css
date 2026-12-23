@@ -73,9 +73,9 @@ body{
   font-family:"SF Arabic","Geeza Pro",system-ui,sans-serif;font-size:.72em;font-weight:600;letter-spacing:.3px;
 }
 .bis{display:flex;justify-content:center;align-items:center;height:var(--lh,2.05em);font-size:.92em;opacity:.92}
-.w{white-space:nowrap}
+.w{white-space:nowrap;flex:0 0 auto}
 .ay{white-space:nowrap;display:inline}
-.mk{display:inline-flex;align-items:center;justify-content:center;width:1.62em;height:1.62em;margin:0 .14em;border:1px solid currentColor;border-radius:50%;font-size:.4em;line-height:1;vertical-align:.75em;opacity:.9;font-family:"SF Arabic",system-ui,sans-serif;font-weight:600;letter-spacing:-.02em}
+.mk{font-family:"Old Madina","Amiri Quran",serif;font-size:.78em;margin:0 .06em;vertical-align:-.02em;opacity:.95;font-weight:400}
 /* topic colours: the letters themselves take the colour, no box, no tint */
 body[data-topic-mode="all"] .w[data-t="1"]{color:rgb(26 74 148)}
 body[data-topic-mode="all"] .w[data-t="2"]{color:rgb(140 62 16)}

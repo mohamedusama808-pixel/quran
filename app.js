@@ -137,9 +137,14 @@
     if (!lines.length) return;
     pageEl.style.fontSize = curFs.toFixed(2) + 'px';
     var maxNat = 0;
+    // Words are flex items, so the font's own space advance never applies: the only gap
+    // between them is what justification adds. Budget a floor of one space advance into
+    // the fit, so no line can ever end up with words touching.
+    var minGap = 0.20 * curFs;
     for (var i = 0; i < lines.length; i++) {
       var ws = lines[i].children, nat = 0;
       for (var j = 0; j < ws.length; j++) nat += ws[j].getBoundingClientRect().width;
+      nat += Math.max(0, ws.length - 1) * minGap;
       if (nat > maxNat) maxNat = nat;
     }
     var scale = maxNat > 0 ? W / maxNat : 1;
@@ -167,10 +172,13 @@
       if (n < 2) continue;
       var natural = 0;
       for (var j = 0; j < n; j++) natural += ws[j].getBoundingClientRect().width;
-      var fill = natural / W;
-      if (fill < 0.72) { line.style.justifyContent = 'center'; continue; }
+      var fs = parseFloat(cs.fontSize);
       var g = (W - natural) / (n - 1);
-      if (g > 0) line.style.gap = Math.min(g, cap).toFixed(2) + 'px';
+      // The gap floor applies to every line, centred ones included: a centred line with
+      // gap 0 is how words ended up welded on the pages that carry short lines.
+      line.style.gap = Math.max(0.20 * fs, Math.min(g, cap)).toFixed(2) + 'px';
+      var fill = natural / W;
+      if (fill < 0.72) line.style.justifyContent = 'center';
     }
   }
 
