@@ -12,6 +12,8 @@
   var S = { page: 0, maxPage: 0, theme: 'auto', zoom: 1, topicMode: 'all', topicSel: 1, khatma: { start: null, days: 30 }, surah: 1 };
   try { var raw = localStorage.getItem(KEY); if (raw) Object.assign(S, JSON.parse(raw)); } catch (e) {}
   if (S.page >= TOTAL) S.page = 0;
+  (function () { var m = /[?&]theme=(dark|light)/.exec(location.search); if (m) S.theme = m[1]; })();
+
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
   /* ---------------- index ---------------- */
@@ -134,10 +136,11 @@
     }
     var scale = maxNat > 0 ? W / maxNat : 1;
     scale = Math.max(0.8, Math.min(1.6, scale));
+    var rows = pageEl.children.length || 15;
     var availH = (stage.clientHeight || 600) - 14 - padY;
-    var fs = Math.min(curFs * scale, availH / (15 * 1.72));
+    var lh = availH / rows;
+    var fs = Math.min(curFs * scale, lh / 1.72);
     pageEl.style.fontSize = fs.toFixed(2) + 'px';
-    var lh = Math.max(fs * 1.72, Math.min(availH / 15, fs * 2.6));
     pageEl.style.setProperty('--lh', lh.toFixed(1) + 'px');
     justifyLines();
   }

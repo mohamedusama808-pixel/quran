@@ -56,6 +56,7 @@ body{
 #stage{flex:1 1 auto;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;justify-content:center;align-items:flex-start;padding:8px 8px 4px}
 #pageWrap{transform-origin:top center;will-change:transform}
 .page{
+  -webkit-font-smoothing:antialiased;
   background:var(--paper);border:1px solid var(--edge);border-radius:12px;
   box-shadow:var(--shadow);padding:10px 16px 12px;width:calc(100vw - 16px);max-width:414px;
   font-family:"Old Madina","Amiri Quran","Amiri",serif;font-size:var(--fs);color:var(--ink);
@@ -87,18 +88,18 @@ body[data-topic-mode="one"][data-sel="3"] .w[data-t="3"]{color:rgb(12 92 74)}
 body[data-topic-mode="one"][data-sel="4"] .w[data-t="4"]{color:rgb(110 74 8)}
 body[data-topic-mode="one"][data-sel="5"] .w[data-t="5"]{color:rgb(80 48 140)}
 body[data-topic-mode="one"][data-sel="6"] .w[data-t="6"]{color:rgb(140 36 84)}
-:root[data-theme="dark"] body[data-topic-mode="all"] .w[data-t="1"]{color:rgb(127 176 245)}
-:root[data-theme="dark"] body[data-topic-mode="all"] .w[data-t="2"]{color:rgb(229 154 106)}
-:root[data-theme="dark"] body[data-topic-mode="all"] .w[data-t="3"]{color:rgb(95 195 168)}
-:root[data-theme="dark"] body[data-topic-mode="all"] .w[data-t="4"]{color:rgb(217 176 96)}
-:root[data-theme="dark"] body[data-topic-mode="all"] .w[data-t="5"]{color:rgb(180 154 232)}
-:root[data-theme="dark"] body[data-topic-mode="all"] .w[data-t="6"]{color:rgb(229 143 174)}
-:root[data-theme="dark"] body[data-topic-mode="one"][data-sel="1"] .w[data-t="1"]{color:rgb(127 176 245)}
-:root[data-theme="dark"] body[data-topic-mode="one"][data-sel="2"] .w[data-t="2"]{color:rgb(229 154 106)}
-:root[data-theme="dark"] body[data-topic-mode="one"][data-sel="3"] .w[data-t="3"]{color:rgb(95 195 168)}
-:root[data-theme="dark"] body[data-topic-mode="one"][data-sel="4"] .w[data-t="4"]{color:rgb(217 176 96)}
-:root[data-theme="dark"] body[data-topic-mode="one"][data-sel="5"] .w[data-t="5"]{color:rgb(180 154 232)}
-:root[data-theme="dark"] body[data-topic-mode="one"][data-sel="6"] .w[data-t="6"]{color:rgb(229 143 174)}
+:root[data-theme="dark"] body[data-topic-mode="all"] .w[data-t="1"]{color:rgb(122 158 196)}
+:root[data-theme="dark"] body[data-topic-mode="all"] .w[data-t="2"]{color:rgb(186 132 96)}
+:root[data-theme="dark"] body[data-topic-mode="all"] .w[data-t="3"]{color:rgb(106 164 148)}
+:root[data-theme="dark"] body[data-topic-mode="all"] .w[data-t="4"]{color:rgb(180 156 106)}
+:root[data-theme="dark"] body[data-topic-mode="all"] .w[data-t="5"]{color:rgb(150 134 184)}
+:root[data-theme="dark"] body[data-topic-mode="all"] .w[data-t="6"]{color:rgb(184 132 156)}
+:root[data-theme="dark"] body[data-topic-mode="one"][data-sel="1"] .w[data-t="1"]{color:rgb(122 158 196)}
+:root[data-theme="dark"] body[data-topic-mode="one"][data-sel="2"] .w[data-t="2"]{color:rgb(186 132 96)}
+:root[data-theme="dark"] body[data-topic-mode="one"][data-sel="3"] .w[data-t="3"]{color:rgb(106 164 148)}
+:root[data-theme="dark"] body[data-topic-mode="one"][data-sel="4"] .w[data-t="4"]{color:rgb(180 156 106)}
+:root[data-theme="dark"] body[data-topic-mode="one"][data-sel="5"] .w[data-t="5"]{color:rgb(150 134 184)}
+:root[data-theme="dark"] body[data-topic-mode="one"][data-sel="6"] .w[data-t="6"]{color:rgb(184 132 156)}
 .w{background:none}
 .w.hit{outline:1.5px solid var(--accent);border-radius:3px}
 /* ---------- footer ---------- */
