@@ -1,0 +1,584 @@
+/* مصحف — layout engine + UI. Text: Tanzil (CC BY 3.0, verbatim). Font: Amiri Quran (OFL 1.1). */
+(function () {
+  'use strict';
+  var Q = window.QURAN, P = window.PAGES, T = window.TOPICS || { surahs: {}, source: '' };
+  var AR = '٠١٢٣٤٥٦٧٨٩';
+  var ar = function (n) { return String(n).replace(/[0-9]/g, function (d) { return AR[+d]; }); };
+  var $ = function (s) { return document.querySelector(s); };
+  var TOTAL = P.length;
+
+  /* ---------------- state ---------------- */
+  var KEY = 'mushaf.v1';
+  var S = { page: 0, maxPage: 0, theme: 'auto', zoom: 1, topicMode: 'all', topicSel: 1, khatma: { start: null, days: 30 }, surah: 1 };
+  try { var raw = localStorage.getItem(KEY); if (raw) Object.assign(S, JSON.parse(raw)); } catch (e) {}
+  if (S.page >= TOTAL) S.page = 0;
+  (function () { var m = /[?&]theme=(dark|light)/.exec(location.search); if (m) S.theme = m[1]; })();
+
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+  /* ---------------- index ---------------- */
+  var surahPage = {}, ayahPage = {}, juzPage = {}, pageSu = [];
+  (function () {
+    var su = 1;
+    P.forEach(function (pg, pi) {
+      var first = null;
+      pg.forEach(function (ln) {
+        if (ln.h !== undefined) {
+          su = ln.h;
+          if (surahPage[su] === undefined) surahPage[su] = pi;
+        }
+        if (first === null) first = su;
+        if (ln.g) ln.g.forEach(function (sg) {
+          var k = su + ':' + sg.a;
+          if (ayahPage[k] === undefined) ayahPage[k] = pi;
+        });
+      });
+      pageSu[pi] = [first, su];
+    });
+    Q.juz.forEach(function (j, i) {
+      var p = ayahPage[j[0] + ':' + j[1]];
+      if (p !== undefined) juzPage[i + 1] = p;
+    });
+  })();
+
+  function juzOf(page) {
+    var best = 1;
+    for (var j = 1; j <= 30; j++) if (juzPage[j] !== undefined && juzPage[j] <= page) best = j;
+    return best;
+  }
+  // Only surahs whose sections come from the book are shown; our own readings stay behind a flag
+  // until the user says he wants them.
+  function topicsOf(su) {
+    var l = T.surahs[String(su)] || null;
+    if (!l) return null;
+    var src = T.src ? T.src[String(su)] : 'book';
+    if (src !== 'book' && !T.showOurs) return null;
+    return l;
+  }
+  function topicOf(su, a) {
+    var list = topicsOf(su);
+    if (!list) return 0;
+    for (var i = 0; i < list.length; i++) if (a >= list[i].from && a <= list[i].to) return i + 1;
+    return 0;
+  }
+
+  /* ---------------- render ---------------- */
+  var pageEl = $('#page'), stage = $('#stage');
+
+  function render() {
+    var pg = P[S.page], su = pageSu[S.page][0];
+    var frag = document.createDocumentFragment();
+    pg.forEach(function (ln) {
+      if (ln.h !== undefined) {
+        su = ln.h;
+        var b = document.createElement('div');
+        b.className = 'band';
+        b.textContent = 'سُورَةُ ' + Q.surahs[su - 1].name;
+        frag.appendChild(b);
+        return;
+      }
+      if (ln.b !== undefined) {
+        var bi = document.createElement('div');
+        bi.className = 'bis';
+        bi.textContent = Q.bismillah;
+        frag.appendChild(bi);
+        return;
+      }
+      var line = document.createElement('div');
+      var nGaps = 0;
+      if (ln.g) ln.g.forEach(function (sg) { nGaps += (sg.e - sg.b + 1); });
+      nGaps = Math.max(1, nGaps - 1);
+      var slackPerGap = ln.r !== undefined ? (curContent * (1 - ln.r)) / nGaps : 0;
+      line.className = 'ln' + (ln.r !== undefined && slackPerGap > 0.28 * curFs ? ' short' : '');
+      ln.g.forEach(function (sg) {
+        var words = Q.surahs[su - 1].ayat[sg.a - 1];
+        var t = topicOf(su, sg.a);
+        for (var i = sg.b; i <= sg.e; i++) {
+          var w = document.createElement('span');
+          w.className = 'w';
+          w.dataset.s = su; w.dataset.a = sg.a; w.dataset.i = i;
+          if (t) { w.dataset.t = t; }
+          w.textContent = words[i];
+          if (sg.mk && i === sg.e) {
+            var m = document.createElement('span');
+            m.className = 'mk';
+            m.textContent = '۝' + ar(sg.a);
+            w.appendChild(m);
+          }
+          line.appendChild(w);
+        }
+      });
+      frag.appendChild(line);
+    });
+    pageEl.replaceChildren(frag);
+    fitPage();
+    var su0 = pageSu[S.page][0], su1 = pageSu[S.page][1];
+    $('#surahName').textContent = su0 === su1 ? Q.surahs[su0 - 1].name : Q.surahs[su0 - 1].name + ' ← ' + Q.surahs[su1 - 1].name;
+    $('#posInfo').textContent = 'الجزء ' + ar(juzOf(S.page)) + ' · صفحة ' + ar(S.page + 1) + ' من ' + ar(TOTAL);
+    $('#pnum').textContent = ar(S.page + 1);
+    $('#prev').disabled = S.page === 0;
+    $('#next').disabled = S.page === TOTAL - 1;
+    S.surah = su0;
+    renderKey(su0, su1);
+    if (S.page > S.maxPage) S.maxPage = S.page;
+    save();
+    updateKhatma();
+    document.title = Q.surahs[su0 - 1].name + ' · مصحف';
+    toHash();
+  }
+
+  // Fit the page to its own widest line, then justify what is left.
+  // The 604-page grid comes from the Madinah mushaf, whose letters are narrower than ours,
+  // so each page gets its own type size; within a page every line keeps the same size.
+  function fitPage() {
+    var cs = getComputedStyle(pageEl);
+    var W = pageEl.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    var lines = pageEl.querySelectorAll('.ln');
+    if (!lines.length) return;
+    pageEl.style.fontSize = curFs.toFixed(2) + 'px';
+    var maxNat = 0;
+    for (var i = 0; i < lines.length; i++) {
+      var ws = lines[i].children, nat = 0;
+      for (var j = 0; j < ws.length; j++) nat += ws[j].getBoundingClientRect().width;
+      if (nat > maxNat) maxNat = nat;
+    }
+    var scale = maxNat > 0 ? W / maxNat : 1;
+    scale = Math.max(0.8, Math.min(1.6, scale));
+    var rows = pageEl.children.length || 15;
+    var availH = (stage.clientHeight || 600) - 14 - padY;
+    var lh = availH / rows;
+    var fs = Math.min(curFs * scale, lh / 1.72);
+    pageEl.style.fontSize = fs.toFixed(2) + 'px';
+    pageEl.style.setProperty('--lh', lh.toFixed(1) + 'px');
+    justifyLines();
+  }
+
+  // Real mushaf justification without touching the text: every line hugs the right edge and
+  // its word gaps widen only up to a cap; leftover space stays at the left margin.
+  function justifyLines() {
+    var cs = getComputedStyle(pageEl);
+    var W = pageEl.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    var cap = 0.42 * parseFloat(cs.fontSize);
+    var lines = pageEl.querySelectorAll('.ln');
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i], ws = line.children, n = ws.length;
+      line.style.justifyContent = 'flex-start';
+      line.style.gap = '0px';
+      if (n < 2) continue;
+      var natural = 0;
+      for (var j = 0; j < n; j++) natural += ws[j].getBoundingClientRect().width;
+      var fill = natural / W;
+      if (fill < 0.72) { line.style.justifyContent = 'center'; continue; }
+      var g = (W - natural) / (n - 1);
+      if (g > 0) line.style.gap = Math.min(g, cap).toFixed(2) + 'px';
+    }
+  }
+
+  // Which ayahs of a surah this page actually shows, and which surahs open on it.
+  function pageFacts() {
+    var pg = P[S.page], cur = pageSu[S.page][0], starts = [], ayahs = {};
+    pg.forEach(function (ln) {
+      if (ln.h !== undefined) { cur = ln.h; if (starts.indexOf(cur) < 0) starts.push(cur); return; }
+      if (!ln.g) return;
+      ln.g.forEach(function (w) {
+        if (!w.a) return;
+        if (!ayahs[cur]) ayahs[cur] = {};
+        ayahs[cur][w.a] = 1;
+      });
+    });
+    return { starts: starts, ayahs: ayahs };
+  }
+
+  function renderKey(su0, su1) {
+    var bar = $('#keybar'), f = pageFacts(), groups = [];
+    [su0, su1].forEach(function (s) {
+      if (!s) return;
+      for (var k = 0; k < groups.length; k++) if (groups[k].su === s) return;
+      var all = topicsOf(s);
+      if (!all) return;
+      var opens = f.starts.indexOf(s) >= 0;
+      var here = all.filter(function (t) {
+        var m = f.ayahs[s] || {};
+        for (var a = t.from; a <= t.to; a++) if (m[a]) return true;
+        return false;
+      });
+      // A page that opens the surah carries its full index; any other page carries only
+      // the sections that are actually on it.
+      var list = opens ? all : here;
+      if (!list.length) return;
+      groups.push({ su: s, list: list, opens: opens });
+    });
+    if (!groups.length) { bar.hidden = true; bar.innerHTML = ''; return; }
+    bar.hidden = false;
+    var h = '<button class="chip' + (S.topicMode === 'all' ? ' on' : '') + '" data-k="all" style="--c:110 106 92"><i style="background:linear-gradient(90deg,rgb(47 111 208),rgb(176 62 110))"></i>كل الألوان</button>';
+    var named = groups.length > 1 || su0 !== su1 || !groups[0].opens;
+    groups.forEach(function (g) {
+      var label = 'سورة ' + Q.surahs[g.su - 1].name + (g.opens ? ' · الفهرس' : '');
+      if (named) h += '<span class="kname">' + label + '</span>';
+      g.list.forEach(function (t) {
+        var i = topicsOf(g.su).indexOf(t);
+        var c = ['47 111 208', '178 78 34', '22 128 106', '154 106 20', '110 76 168', '176 62 110'][i % 6];
+        var on = (S.topicMode === 'one' && S.topicSel === i + 1) ? ' on' : '';
+        h += '<button class="chip' + on + '" data-k="' + (i + 1) + '" style="--c:' + c + '"><i></i>' + t.t + '</button>';
+      });
+    });
+    h += '<button class="chip' + (S.topicMode === 'off' ? ' on' : '') + '" data-k="off" style="--c:110 106 92"><i style="background:transparent;border:1.5px solid currentColor"></i>إطفاء</button>';
+    bar.innerHTML = h;
+  }
+
+  $('#keybar').addEventListener('click', function (e) {
+    var b = e.target.closest('.chip'); if (!b) return;
+    var k = b.dataset.k;
+    if (k === 'all') S.topicMode = 'all';
+    else if (k === 'off') S.topicMode = 'off';
+    else { S.topicMode = 'one'; S.topicSel = +k; }
+    applyTopicMode();
+    save(); renderKey(pageSu[S.page][0], pageSu[S.page][1]);
+  });
+
+  function applyTopicMode() {
+    document.body.dataset.topicMode = S.topicMode;
+    document.body.dataset.sel = S.topicSel;
+  }
+
+  /* ---------------- page nav ---------------- */
+  function go(p) {
+    p = Math.max(0, Math.min(TOTAL - 1, p));
+    if (p === S.page) return;
+    S.page = p; render();
+    stage.scrollTop = 0; stage.scrollLeft = 0;
+  }
+  $('#prev').onclick = function () { go(S.page - 1); };
+  $('#next').onclick = function () { go(S.page + 1); };
+  $('#pnum').onclick = function () { openIndex('page'); };
+  $('#btnIndex').onclick = function () { openIndex('surah'); };
+  $('#btnTopics').onclick = function () { openTopics(); };
+  $('#khatma').onclick = function () { openKhatma(); };
+
+  /* ---------------- sheet ---------------- */
+  var sheet = $('#sheet'), sheetIn = $('#sheetIn'), scrim = $('#scrim');
+  function openSheet(html) {
+    sheetIn.innerHTML = '<div class="grab"></div>' + html;
+    sheet.hidden = false; scrim.hidden = false;
+  }
+  function closeSheet() { sheet.hidden = true; scrim.hidden = true; sheetIn.innerHTML = ''; }
+  scrim.onclick = closeSheet;
+
+  /* ---------------- word meaning ---------------- */
+  var loading = {};
+  function loadWbw(su) {
+    if (window.WBW && window.WBW[su]) return Promise.resolve(window.WBW[su]);
+    if (loading[su]) return loading[su];
+    loading[su] = new Promise(function (res, rej) {
+      var s = document.createElement('script');
+      s.src = 'data/wbw/' + su + '.js';
+      s.onload = function () { res(window.WBW ? window.WBW[su] : null); };
+      s.onerror = function () { rej(new Error('load')); };
+      document.head.appendChild(s);
+    });
+    return loading[su];
+  }
+
+  function openWord(su, a, i) {
+    var word = Q.surahs[su - 1].ayat[a - 1][i];
+    var ayah = Q.surahs[su - 1].ayat[a - 1].join(' ');
+    openSheet('<div class="wcard"><div class="big">' + word + '</div>' +
+      '<div class="tr" id="wtr">&nbsp;</div>' +
+      '<div class="gl" id="wgl" style="color:var(--ink2);font-size:13px">…</div>' +
+      '<div class="aya">' + ayah + ' <span class="mk">۝' + ar(a) + '</span></div>' +
+      '<div class="ref">سورة ' + Q.surahs[su - 1].name + ' · الآية ' + ar(a) + '</div></div>');
+    loadWbw(su).then(function (d) {
+      var g = d && d[a] && d[a][i];
+      var tr = document.getElementById('wtr'), gl = document.getElementById('wgl');
+      if (!tr || !gl) return;
+      if (g && g[0]) {
+        tr.textContent = g[1] || '';
+        gl.textContent = g[0];
+        gl.style.color = 'var(--ink)';
+        gl.style.fontSize = '17px';
+      } else {
+        tr.textContent = '';
+        gl.textContent = 'المعنى غير متاح لهذه الكلمة';
+      }
+    }).catch(function () {
+      var gl = document.getElementById('wgl');
+      if (gl) gl.textContent = 'تعذّر تحميل المعاني — افتح الصفحة وأنت متصل مرة واحدة.';
+    });
+  }
+
+  /* ---------------- index panel ---------------- */
+  function openIndex(tab) {
+    tab = tab || 'surah';
+    var html = '<h3>الفهرس</h3><div class="seg" id="itabs">' +
+      '<button data-t="surah" class="' + (tab === 'surah' ? 'on' : '') + '">السور</button>' +
+      '<button data-t="juz" class="' + (tab === 'juz' ? 'on' : '') + '">الأجزاء</button>' +
+      '<button data-t="page" class="' + (tab === 'page' ? 'on' : '') + '">صفحة</button></div>' +
+      '<div id="ibody"></div>';
+    openSheet(html);
+    $('#itabs').onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      Array.prototype.forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); });
+      body(b.dataset.t);
+    };
+    function body(t) {
+      var el = $('#ibody');
+      if (t === 'surah') {
+        el.innerHTML = Q.surahs.map(function (s) {
+          return '<div class="row" data-p="' + surahPage[s.n] + '"><span class="n">' + ar(s.n) + '</span><span class="t">' + s.name + '</span><span class="n">' + (s.type === 'Meccan' ? 'مكية' : 'مدنية') + '</span></div>';
+        }).join('');
+      } else if (t === 'juz') {
+        el.innerHTML = Object.keys(juzPage).map(function (j) {
+          var st = Q.juz[+j - 1];
+          return '<div class="row" data-p="' + juzPage[j] + '"><span class="n">' + ar(+j) + '</span><span class="t">الجزء ' + ar(+j) + '</span><span class="n">' + Q.surahs[st[0] - 1].name + ' ' + ar(st[1]) + '</span></div>';
+        }).join('');
+      } else {
+        el.innerHTML = '<div class="row"><span class="t"><input class="inp" id="pin" inputmode="numeric" placeholder="رقم الصفحة من ١ إلى ' + ar(TOTAL) + '"></span></div>' +
+          '<button class="btn primary" id="pgo">اذهب</button>';
+        $('#pgo').onclick = function () {
+          var v = parseInt(($('#pin').value || '').replace(/[٠-٩]/g, function (d) { return AR.indexOf(d); }), 10);
+          if (v >= 1 && v <= TOTAL) { go(v - 1); closeSheet(); }
+        };
+      }
+    }
+    body(tab);
+    $('#ibody').onclick = function (e) {
+      var r = e.target.closest('.row[data-p]'); if (!r) return;
+      go(+r.dataset.p); closeSheet();
+    };
+  }
+
+  /* ---------------- topics panel ---------------- */
+  function openTopics() {
+    var su = pageSu[S.page][0], list = topicsOf(su);
+    if (!list) {
+      openSheet('<h3>المواضيع</h3><div class="hint">المواضيع الملونة متاحة في سورة الملك، وفي خمس سور من الجزء الثلاثين: النبأ، النازعات، المطففين، الغاشية، الفجر. والباقي يتضاف سورة سورة.<br><br>' +
+        'افتح سورة منهم من الفهرس، وهتلاقي المفتاح فوق الصفحة.</div>');
+      return;
+    }
+    var h = '<h3>مواضيع سورة ' + Q.surahs[su - 1].name + '</h3><div class="hint" style="margin-bottom:8px">اضغط على الموضوع تنط له.</div>';
+    list.forEach(function (t, i) {
+      var c = ['47 111 208', '178 78 34', '22 128 106', '154 106 20', '110 76 168', '176 62 110'][i % 6];
+      h += '<div class="row" data-a="' + t.from + '" style="--c:' + c + '"><span class="dot"></span><span class="t">' + t.t + '</span><span class="n" dir="ltr">' + ar(t.from) + '–' + ar(t.to) + '</span></div>';
+    });
+    var fromBook = T.src && T.src[String(su)] === 'book';
+    h += '<div class="src">' + (fromBook
+      ? 'التصنيف: من ' + (T.source || '') + '. الألوان من عندنا.'
+      : 'التصنيف: قراءة لنا في السورة، مش من كتاب. الألوان من عندنا.') + '</div>';
+    openSheet(h);
+    $('#sheetIn').onclick = function (e) {
+      var r = e.target.closest('.row[data-a]'); if (!r) return;
+      go(ayahPage[su + ':' + r.dataset.a]); closeSheet();
+    };
+  }
+
+  /* ---------------- khatma ---------------- */
+  function todayStr() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function khatmaInfo() {
+    var k = S.khatma || {};
+    var read = Math.min(TOTAL, S.maxPage + 1);
+    if (!k.start) return { started: false, read: read, pct: read / TOTAL };
+    var st = new Date(k.start + 'T00:00:00');
+    var now = new Date(); now.setHours(0, 0, 0, 0);
+    var elapsed = Math.max(0, Math.round((now - st) / 86400000));
+    var left = Math.max(1, k.days - elapsed);
+    var remain = Math.max(0, TOTAL - read);
+    var perDay = Math.max(1, Math.ceil(remain / left));
+    return { started: true, day: elapsed + 1, days: k.days, read: read, pct: read / TOTAL, perDay: perDay, remain: remain, done: remain === 0 };
+  }
+  function updateKhatma() {
+    var k = khatmaInfo();
+    $('#kFill').style.width = (k.pct * 100).toFixed(2) + '%';
+    if (!k.started) {
+      $('#kTitle').textContent = 'ختمة';
+      $('#kStat').textContent = ar(k.read) + ' من ' + ar(TOTAL) + ' · اضغط لتبدأ';
+      return;
+    }
+    $('#kTitle').textContent = 'اليوم ' + ar(k.day) + ' من ' + ar(k.days);
+    $('#kStat').textContent = k.done ? 'خلصت الختمة 🤍' : 'وردك ' + ar(k.perDay) + ' صفحة · ' + ar(k.read) + '/' + ar(TOTAL);
+  }
+  function openKhatma() {
+    var k = khatmaInfo();
+    var h = '<h3>الختمة</h3>' + (k.started
+      ? '<div class="hint">بدأت ' + S.khatma.start + ' · ' + ar(k.days) + ' يومًا.<br>فاضل ' + ar(k.remain) + ' صفحة، وورد اليوم ' + ar(k.perDay) + ' صفحة. لو فوّت يوم، الورد بيكبر لوحده.</div>'
+      : '<div class="hint">اختار المدة، والتطبيق يقسّم عليك الصفحات ويعدّل الورد لو فاتك يوم.</div>') +
+      '<div class="seg" id="kd" style="margin-top:12px">' +
+      [30, 60, 90].map(function (d) { return '<button data-d="' + d + '" class="' + (k.started && k.days === d ? 'on' : '') + '">' + ar(d) + ' يوم</button>'; }).join('') +
+      '</div>' +
+      (k.started ? '<button class="btn" id="kreset">إلغاء الختمة والبدء من جديد</button>' : '<button class="btn primary" id="kstart">ابدأ الختمة</button>');
+    openSheet(h);
+    var picked = k.started ? k.days : 30;
+    $('#kd').onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      picked = +b.dataset.d;
+      Array.prototype.forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); });
+    };
+    if ($('#kstart')) $('#kstart').onclick = function () { S.khatma = { start: todayStr(), days: picked }; S.maxPage = S.page; save(); updateKhatma(); closeSheet(); };
+    if ($('#kreset')) $('#kreset').onclick = function () { S.khatma = { start: null, days: 30 }; save(); updateKhatma(); closeSheet(); };
+  }
+
+  /* ---------------- settings (long-press the title) ---------------- */
+  function openSettings() {
+    var h = '<h3>الإعدادات</h3>' +
+      '<div class="seg" id="thm">' +
+      [['auto', 'تلقائي'], ['light', 'فاتح'], ['dark', 'داكن']].map(function (x) {
+        return '<button data-v="' + x[0] + '" class="' + (S.theme === x[0] ? 'on' : '') + '">' + x[1] + '</button>';
+      }).join('') + '</div>' +
+      '<div class="hint">حجم الصفحة</div>' +
+      '<div class="zoomrow"><span class="hint">أ</span><input type="range" id="zm" min="100" max="240" value="' + Math.round(S.zoom * 100) + '"><span style="font-size:19px">أ</span></div>' +
+      '<div class="hint" style="margin-top:6px">كل الصفحات: ' + ar(TOTAL) + ' صفحة · ' + ar(15) + ' سطر في الصفحة.</div>' +
+      '<button class="btn" id="lic">الترخيص والمصادر</button>' +
+      '<div class="src">النص: مشروع تنزيل (CC BY 3.0) · الخط: Amiri Quran (OFL 1.1)</div>';
+    openSheet(h);
+    $('#thm').onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      S.theme = b.dataset.v; save(); applyTheme();
+      Array.prototype.forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); });
+    };
+    $('#zm').oninput = function () { S.zoom = this.value / 100; applyZoom(); save(); };
+    $('#lic').onclick = function () { location.href = 'licences.html'; };
+  }
+
+  /* ---------------- theme + zoom ---------------- */
+  function applyTheme() { document.documentElement.dataset.theme = S.theme; }
+  var baseW = 358, padX = 32, padY = 22;
+  var curFs = 19, curContent = 358;
+  function fit() { applyZoom(); }
+  function applyZoom() {
+    var z = S.zoom || 1;
+    var vw = stage.clientWidth || window.innerWidth;
+    var pageW = Math.min(vw - 16, 414) * z;
+    var content = pageW - padX - 2;
+    var fs = 19 * (content / baseW);
+    var availH = (stage.clientHeight || 600) - 14 - padY;
+    var fsH = availH / (15 * 2.05);
+    if (fsH < fs) fs = fsH;
+    fs = Math.max(11, fs);
+    curFs = fs; curContent = content;
+    pageEl.style.width = pageW.toFixed(1) + 'px';
+    pageEl.style.fontSize = fs.toFixed(2) + 'px';
+    var lh = Math.max(fs * 1.72, Math.min(availH / 15, fs * 2.6));
+    pageEl.style.setProperty('--lh', lh.toFixed(1) + 'px');
+    stage.style.justifyContent = z > 1.01 ? 'flex-start' : 'center';
+    if (pageEl.querySelector('.ln')) fitPage();
+  }
+
+  /* ---------------- gestures ---------------- */
+  var t0 = null, moved = false, lastTap = 0, pinch = null;
+  stage.addEventListener('touchstart', function (e) {
+    if (e.touches.length === 2) {
+      pinch = { d: dist(e.touches), z: S.zoom };
+      return;
+    }
+    if (e.touches.length === 1) {
+      var t = e.touches[0];
+      t0 = { x: t.clientX, y: t.clientY, time: Date.now() };
+      moved = false;
+    }
+  }, { passive: true });
+  stage.addEventListener('touchmove', function (e) {
+    if (pinch && e.touches.length === 2) {
+      e.preventDefault();
+      var r = dist(e.touches) / pinch.d;
+      S.zoom = Math.max(1, Math.min(2.4, pinch.z * r));
+      applyZoom();
+      return;
+    }
+    if (t0) {
+      var t = e.touches[0];
+      if (Math.abs(t.clientX - t0.x) > 8 || Math.abs(t.clientY - t0.y) > 8) moved = true;
+    }
+  }, { passive: false });
+  stage.addEventListener('touchend', function (e) {
+    if (pinch) {
+      if (e.touches.length === 0) { pinch = null; save(); }
+      return;
+    }
+    if (!t0) return;
+    var t = e.changedTouches[0];
+    var dx = t.clientX - t0.x, dy = t.clientY - t0.y, dt = Date.now() - t0.time;
+    if (!moved && dt < 350) {
+      var now = Date.now();
+      if (now - lastTap < 300) { S.zoom = S.zoom > 1.05 ? 1 : 1.8; applyZoom(); save(); lastTap = 0; return; }
+      lastTap = now;
+      var w = e.target.closest ? e.target.closest('.w') : null;
+      if (w && S.zoom < 1.05) { lastTouch = Date.now(); openWord(+w.dataset.s, +w.dataset.a, +w.dataset.i); return; }
+    }
+    if (!moved && dt < 400 && Math.abs(dx) > 45 && Math.abs(dy) < 60 && S.zoom < 1.05) {
+      if (dx < 0) go(S.page + 1); else go(S.page - 1);
+    }
+    t0 = null;
+  }, { passive: true });
+  var lastTouch = 0;
+  pageEl.addEventListener('click', function (e) {
+    if (Date.now() - lastTouch < 700) return;
+    var w = e.target.closest ? e.target.closest('.w') : null;
+    if (w && S.zoom < 1.05) openWord(+w.dataset.s, +w.dataset.a, +w.dataset.i);
+  });
+  function dist(ts) { var dx = ts[0].clientX - ts[1].clientX, dy = ts[0].clientY - ts[1].clientY; return Math.hypot(dx, dy); }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowLeft') go(S.page + 1);
+    else if (e.key === 'ArrowRight') go(S.page - 1);
+    else if (e.key === 'Escape') closeSheet();
+  });
+  document.querySelector('.top .title').addEventListener('dblclick', openSettings);
+  var pressTimer;
+  document.querySelector('.top .title').addEventListener('touchstart', function () {
+    pressTimer = setTimeout(openSettings, 650);
+  }, { passive: true });
+  document.querySelector('.top .title').addEventListener('touchend', function () { clearTimeout(pressTimer); });
+  document.querySelector('.top .title').addEventListener('touchmove', function () { clearTimeout(pressTimer); });
+
+  /* ---------------- deep link (#p=12&t=one&sel=2) ---------------- */
+  function fromHash() {
+    var h = location.hash.replace(/^#/, ''); if (!h) return false;
+    var q = new URLSearchParams(h);
+    if (q.has('p')) { var n = parseInt(q.get('p'), 10); if (n >= 1 && n <= TOTAL) S.page = n - 1; }
+    if (q.has('t')) S.topicMode = q.get('t');
+    if (q.has('sel')) S.topicSel = +q.get('sel');
+    return true;
+  }
+  function toHash() {
+    try { history.replaceState(null, '', '#p=' + (S.page + 1)); } catch (e) {}
+  }
+
+
+  /* ---- optional continuous-column view (preview mode: ?flow) ---- */
+  function renderFlow() {
+    var su = pageSu[S.page][0];
+    var box = document.createElement('div');
+    box.className = 'page flow';
+    box.style.display = 'block';
+    box.style.lineHeight = '2.35';
+    box.style.textAlign = 'right';
+    var startA = 1;
+    P[S.page].forEach(function (ln) { if (ln.g && ln.g.length) ln.g.forEach(function (sg) { if (startA === 1 && sg.a > 1) startA = Math.min(startA === 1 ? sg.a : startA, sg.a); }); });
+    var band = document.createElement('div'); band.className = 'band'; band.style.height = 'auto'; band.textContent = 'سُورَةُ ' + Q.surahs[su - 1].name; box.appendChild(band);
+    if (su !== 1 && su !== 9) { var bi = document.createElement('div'); bi.className = 'bis'; bi.style.height = 'auto'; bi.textContent = Q.bismillah; box.appendChild(bi); }
+    var words0 = Q.surahs[su - 1].ayat;
+    for (var a = 1; a <= words0.length; a++) {
+      var words = words0[a - 1], t = topicOf(su, a), span = document.createElement('span');
+      span.style.display = 'inline';
+      for (var i = 0; i < words.length; i++) {
+        var w = document.createElement('span'); w.className = 'w'; if (t) w.dataset.t = t; w.textContent = words[i];
+        span.appendChild(w); span.appendChild(document.createTextNode(' '));
+      }
+      var m = document.createElement('span'); m.className = 'mk'; m.textContent = ar(a); span.appendChild(m);
+      span.appendChild(document.createTextNode(' '));
+      box.appendChild(span);
+    }
+    pageEl.replaceChildren(box);
+    pageEl.style.fontSize = '18.6px';
+    pageEl.style.width = '374px';
+  }
+
+  /* ---------------- boot ---------------- */
+  applyTheme();
+  fromHash();
+  applyTopicMode();
+  fit();
+  if (location.search.indexOf('flow') >= 0) { renderFlow(); } else { render(); }
+  window.addEventListener('resize', function () { fit(); render(); });
+  window.addEventListener('orientationchange', function () { setTimeout(function () { fit(); render(); }, 250); });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+})();
