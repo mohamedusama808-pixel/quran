@@ -73,7 +73,10 @@
         su = ln.h;
         var b = document.createElement('div');
         b.className = 'band';
-        b.textContent = 'سُورَةُ ' + Q.surahs[su - 1].name;
+        var bt = document.createElement('span');
+        bt.className = 'bandT';
+        bt.textContent = 'سُورَةُ ' + Q.surahs[su - 1].name;
+        b.appendChild(bt);
         frag.appendChild(b);
         return;
       }
@@ -156,6 +159,42 @@
     pageEl.style.fontSize = fs.toFixed(2) + 'px';
     pageEl.style.setProperty('--lh', lh.toFixed(1) + 'px');
     justifyLines();
+    centreBands();
+  }
+
+  // The surah title sits between two rules. Centring its line box does not centre its
+  // ink: the two gaps come out different, and by a different amount on every device,
+  // because the offset belongs to whichever font the device supplies. Measure the ink
+  // (canvas gives the ink's own ascent and descent; a zero-height inline block gives the
+  // baseline) and move the title by half the difference, so both gaps are equal and stay
+  // equal for any font. A transform is used, so the page's own measurements never change.
+  function centreBands() {
+    var bands = pageEl.querySelectorAll('.band');
+    if (!bands.length) return;
+    var cv = centreBands.cv || (centreBands.cv = document.createElement('canvas').getContext('2d'));
+    for (var i = 0; i < bands.length; i++) {
+      var b = bands[i], t = b.firstElementChild;
+      if (!t) continue;
+      t.style.transform = 'none';
+      var mark = t.__mark;
+      if (!mark) {
+        mark = document.createElement('span');
+        mark.style.cssText = 'display:inline-block;width:0;height:0;overflow:hidden';
+        t.appendChild(mark);
+        t.__mark = mark;
+      }
+      var cs = getComputedStyle(b);
+      cv.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+      var m = cv.measureText(t.firstChild.nodeValue || t.textContent);
+      var baseline = mark.getBoundingClientRect().bottom;
+      var br = b.getBoundingClientRect();
+      var top = br.top + parseFloat(cs.borderTopWidth);
+      var bottom = br.bottom - parseFloat(cs.borderBottomWidth);
+      var gapAbove = (baseline - m.actualBoundingBoxAscent) - top;
+      var gapBelow = bottom - (baseline + m.actualBoundingBoxDescent);
+      var shift = (gapBelow - gapAbove) / 2;
+      t.style.transform = 'translateY(' + shift.toFixed(2) + 'px)';
+    }
   }
 
   // Real mushaf justification without touching the text: every line hugs the right edge and
@@ -591,5 +630,6 @@
   if (location.search.indexOf('flow') >= 0) { renderFlow(); } else { render(); }
   window.addEventListener('resize', function () { fit(); render(); });
   window.addEventListener('orientationchange', function () { setTimeout(function () { fit(); render(); }, 250); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { centreBands(); });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 })();
