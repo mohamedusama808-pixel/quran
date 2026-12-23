@@ -190,8 +190,11 @@
   }
 
   function renderKey(su0, su1) {
-    var bar = $('#keybar'), f = pageFacts(), groups = [];
-    [su0, su1].forEach(function (s) {
+    var bar = $('#keybar'), f = pageFacts(), groups = [], order = [];
+    // A page can carry more than two surahs (e.g. the end of one, a whole short one,
+    // and the start of the next). Every surah on the page gets its group.
+    for (var q = su0; q <= su1; q++) order.push(q);
+    order.forEach(function (s) {
       if (!s) return;
       for (var k = 0; k < groups.length; k++) if (groups[k].su === s) return;
       var all = topicsOf(s);
