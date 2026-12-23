@@ -186,7 +186,7 @@
     if (!groups.length) { bar.hidden = true; bar.innerHTML = ''; return; }
     bar.hidden = false;
     var h = '<button class="chip' + (S.topicMode === 'all' ? ' on' : '') + '" data-k="all" style="--c:110 106 92"><i style="background:linear-gradient(90deg,rgb(47 111 208),rgb(176 62 110))"></i>كل الألوان</button>';
-    var named = groups.length > 1;
+    var named = groups.length > 1 || su0 !== su1;
     groups.forEach(function (g) {
       if (named) h += '<span class="kname">سورة ' + Q.surahs[g.su - 1].name + '</span>';
       g.list.forEach(function (t, i) {
