@@ -312,7 +312,10 @@
       var c = ['47 111 208', '178 78 34', '22 128 106', '154 106 20', '110 76 168', '176 62 110'][i % 6];
       h += '<div class="row" data-a="' + t.from + '" style="--c:' + c + '"><span class="dot"></span><span class="t">' + t.t + '</span><span class="n" dir="ltr">' + ar(t.from) + '–' + ar(t.to) + '</span></div>';
     });
-    h += '<div class="src">التصنيف: ' + (T.source || '') + '. الألوان من عندنا.</div>';
+    var fromBook = T.src && T.src[String(su)] === 'book';
+    h += '<div class="src">' + (fromBook
+      ? 'التصنيف: من ' + (T.source || '') + '. الألوان من عندنا.'
+      : 'التصنيف: قراءة لنا في السورة، مش من كتاب. الألوان من عندنا.') + '</div>';
     openSheet(h);
     $('#sheetIn').onclick = function (e) {
       var r = e.target.closest('.row[data-a]'); if (!r) return;
