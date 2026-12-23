@@ -174,22 +174,49 @@
     }
   }
 
+  // Which ayahs of a surah this page actually shows, and which surahs open on it.
+  function pageFacts() {
+    var pg = P[S.page], cur = pageSu[S.page][0], starts = [], ayahs = {};
+    pg.forEach(function (ln) {
+      if (ln.h !== undefined) { cur = ln.h; if (starts.indexOf(cur) < 0) starts.push(cur); return; }
+      if (!ln.g) return;
+      ln.g.forEach(function (w) {
+        if (!w.a) return;
+        if (!ayahs[cur]) ayahs[cur] = {};
+        ayahs[cur][w.a] = 1;
+      });
+    });
+    return { starts: starts, ayahs: ayahs };
+  }
+
   function renderKey(su0, su1) {
-    var bar = $('#keybar');
-    var groups = [];
+    var bar = $('#keybar'), f = pageFacts(), groups = [];
     [su0, su1].forEach(function (s) {
       if (!s) return;
       for (var k = 0; k < groups.length; k++) if (groups[k].su === s) return;
-      var l = topicsOf(s);
-      if (l) groups.push({ su: s, list: l });
+      var all = topicsOf(s);
+      if (!all) return;
+      var opens = f.starts.indexOf(s) >= 0;
+      var here = all.filter(function (t) {
+        var m = f.ayahs[s] || {};
+        for (var a = t.from; a <= t.to; a++) if (m[a]) return true;
+        return false;
+      });
+      // A page that opens the surah carries its full index; any other page carries only
+      // the sections that are actually on it.
+      var list = opens ? all : here;
+      if (!list.length) return;
+      groups.push({ su: s, list: list, opens: opens });
     });
     if (!groups.length) { bar.hidden = true; bar.innerHTML = ''; return; }
     bar.hidden = false;
     var h = '<button class="chip' + (S.topicMode === 'all' ? ' on' : '') + '" data-k="all" style="--c:110 106 92"><i style="background:linear-gradient(90deg,rgb(47 111 208),rgb(176 62 110))"></i>كل الألوان</button>';
-    var named = groups.length > 1 || su0 !== su1;
+    var named = groups.length > 1 || su0 !== su1 || !groups[0].opens;
     groups.forEach(function (g) {
-      if (named) h += '<span class="kname">سورة ' + Q.surahs[g.su - 1].name + '</span>';
-      g.list.forEach(function (t, i) {
+      var label = 'سورة ' + Q.surahs[g.su - 1].name + (g.opens ? ' · الفهرس' : '');
+      if (named) h += '<span class="kname">' + label + '</span>';
+      g.list.forEach(function (t) {
+        var i = topicsOf(g.su).indexOf(t);
         var c = ['47 111 208', '178 78 34', '22 128 106', '154 106 20', '110 76 168', '176 62 110'][i % 6];
         var on = (S.topicMode === 'one' && S.topicSel === i + 1) ? ' on' : '';
         h += '<button class="chip' + on + '" data-k="' + (i + 1) + '" style="--c:' + c + '"><i></i>' + t.t + '</button>';
