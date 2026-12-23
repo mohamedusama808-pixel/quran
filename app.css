@@ -63,6 +63,7 @@ body{
 .ln{display:flex;justify-content:space-between;align-items:baseline;height:var(--lh,2.05em);direction:rtl;overflow:hidden}
 .ln.short{justify-content:flex-start}
 .ln.one{justify-content:center}
+.ln.short{justify-content:flex-start}
 .band{
   display:flex;align-items:center;justify-content:center;height:var(--lh,2.05em);margin:.1em 0;
   border-top:2px solid var(--edge);border-bottom:2px solid var(--edge);

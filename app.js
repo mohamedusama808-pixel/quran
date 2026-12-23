@@ -75,7 +75,11 @@
         return;
       }
       var line = document.createElement('div');
-      line.className = 'ln' + (ln.r !== undefined && ln.r < 0.75 ? ' short' : '');
+      var nGaps = 0;
+      if (ln.g) ln.g.forEach(function (sg) { nGaps += (sg.e - sg.b + 1); });
+      nGaps = Math.max(1, nGaps - 1);
+      var slackPerGap = ln.r !== undefined ? (curContent * (1 - ln.r)) / nGaps : 0;
+      line.className = 'ln' + (ln.r !== undefined && slackPerGap > 0.28 * curFs ? ' short' : '');
       ln.g.forEach(function (sg) {
         var words = Q.surahs[su - 1].ayat[sg.a - 1];
         var t = topicOf(su, sg.a);
@@ -97,6 +101,7 @@
       frag.appendChild(line);
     });
     pageEl.replaceChildren(frag);
+    justifyLines();
     var su0 = pageSu[S.page][0], su1 = pageSu[S.page][1];
     $('#surahName').textContent = su0 === su1 ? Q.surahs[su0 - 1].name : Q.surahs[su0 - 1].name + ' ← ' + Q.surahs[su1 - 1].name;
     $('#posInfo').textContent = 'الجزء ' + ar(juzOf(S.page)) + ' · صفحة ' + ar(S.page + 1) + ' من ' + ar(TOTAL);
@@ -110,6 +115,25 @@
     updateKhatma();
     document.title = Q.surahs[su0 - 1].name + ' · مصحف';
     toHash();
+  }
+
+  // Real mushaf justification without touching the text: every line hugs the right edge and
+  // its word gaps widen only up to a cap; leftover space stays at the left margin.
+  function justifyLines() {
+    var cs = getComputedStyle(pageEl);
+    var W = pageEl.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    var cap = 0.42 * parseFloat(cs.fontSize);
+    var lines = pageEl.querySelectorAll('.ln');
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i], ws = line.children, n = ws.length;
+      line.style.justifyContent = 'flex-start';
+      line.style.gap = '0px';
+      if (n < 2) continue;
+      var natural = 0;
+      for (var j = 0; j < n; j++) natural += ws[j].getBoundingClientRect().width;
+      var g = (W - natural) / (n - 1);
+      if (g > 0) line.style.gap = Math.min(g, cap).toFixed(2) + 'px';
+    }
   }
 
   function renderKey(su0, su1) {
@@ -339,6 +363,7 @@
   /* ---------------- theme + zoom ---------------- */
   function applyTheme() { document.documentElement.dataset.theme = S.theme; }
   var baseW = 358, padX = 32, padY = 22;
+  var curFs = 19, curContent = 358;
   function fit() { applyZoom(); }
   function applyZoom() {
     var z = S.zoom || 1;
@@ -350,6 +375,7 @@
     var fsH = availH / (15 * 2.05);
     if (fsH < fs) fs = fsH;
     fs = Math.max(11, fs);
+    curFs = fs; curContent = content;
     pageEl.style.width = pageW.toFixed(1) + 'px';
     pageEl.style.fontSize = fs.toFixed(2) + 'px';
     var lh = Math.max(fs * 1.72, Math.min(availH / 15, fs * 2.6));
@@ -441,9 +467,9 @@
   applyTheme();
   fromHash();
   applyTopicMode();
-  render();
   fit();
-  window.addEventListener('resize', fit);
-  window.addEventListener('orientationchange', function () { setTimeout(fit, 250); });
+  render();
+  window.addEventListener('resize', function () { fit(); render(); });
+  window.addEventListener('orientationchange', function () { setTimeout(function () { fit(); render(); }, 250); });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 })();
