@@ -176,14 +176,24 @@
 
   function renderKey(su0, su1) {
     var bar = $('#keybar');
-    var list = topicsOf(su0);
-    if (!list || su0 !== su1) { bar.hidden = true; bar.innerHTML = ''; return; }
+    var groups = [];
+    [su0, su1].forEach(function (s) {
+      if (!s) return;
+      for (var k = 0; k < groups.length; k++) if (groups[k].su === s) return;
+      var l = topicsOf(s);
+      if (l) groups.push({ su: s, list: l });
+    });
+    if (!groups.length) { bar.hidden = true; bar.innerHTML = ''; return; }
     bar.hidden = false;
     var h = '<button class="chip' + (S.topicMode === 'all' ? ' on' : '') + '" data-k="all" style="--c:110 106 92"><i style="background:linear-gradient(90deg,rgb(47 111 208),rgb(176 62 110))"></i>كل الألوان</button>';
-    list.forEach(function (t, i) {
-      var c = ['47 111 208', '178 78 34', '22 128 106', '154 106 20', '110 76 168', '176 62 110'][i % 6];
-      var on = (S.topicMode === 'one' && S.topicSel === i + 1) ? ' on' : '';
-      h += '<button class="chip' + on + '" data-k="' + (i + 1) + '" style="--c:' + c + '"><i></i>' + t.t + '</button>';
+    var named = groups.length > 1;
+    groups.forEach(function (g) {
+      if (named) h += '<span class="kname">سورة ' + Q.surahs[g.su - 1].name + '</span>';
+      g.list.forEach(function (t, i) {
+        var c = ['47 111 208', '178 78 34', '22 128 106', '154 106 20', '110 76 168', '176 62 110'][i % 6];
+        var on = (S.topicMode === 'one' && S.topicSel === i + 1) ? ' on' : '';
+        h += '<button class="chip' + on + '" data-k="' + (i + 1) + '" style="--c:' + c + '"><i></i>' + t.t + '</button>';
+      });
     });
     h += '<button class="chip' + (S.topicMode === 'off' ? ' on' : '') + '" data-k="off" style="--c:110 106 92"><i style="background:transparent;border:1.5px solid currentColor"></i>إطفاء</button>';
     bar.innerHTML = h;
