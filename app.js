@@ -46,7 +46,15 @@
     for (var j = 1; j <= 30; j++) if (juzPage[j] !== undefined && juzPage[j] <= page) best = j;
     return best;
   }
-  function topicsOf(su) { return T.surahs[String(su)] || null; }
+  // Only surahs whose sections come from the book are shown; our own readings stay behind a flag
+  // until the user says he wants them.
+  function topicsOf(su) {
+    var l = T.surahs[String(su)] || null;
+    if (!l) return null;
+    var src = T.src ? T.src[String(su)] : 'book';
+    if (src !== 'book' && !T.showOurs) return null;
+    return l;
+  }
   function topicOf(su, a) {
     var list = topicsOf(su);
     if (!list) return 0;
