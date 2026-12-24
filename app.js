@@ -17,11 +17,15 @@
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
   /* ---------------- index ---------------- */
-  var surahPage = {}, ayahPage = {}, juzPage = {}, pageSu = [];
+  var surahPage = {}, ayahPage = {}, juzPage = {}, pageSu = [], pageJuz = [], juzOrd = [];
   (function () {
-    var su = 1;
+    var su = 1, ord = 0, ayahOrd = {};
+    Q.surahs.forEach(function (s, si) {
+      s.ayat.forEach(function (_, ai) { ayahOrd[(si + 1) + ':' + (ai + 1)] = ++ord; });
+    });
+    Q.juz.forEach(function (j, i) { juzOrd[i + 1] = ayahOrd[j[0] + ':' + j[1]]; });
     P.forEach(function (pg, pi) {
-      var first = null;
+      var first = null, firstOrd = null;
       pg.forEach(function (ln) {
         if (ln.h !== undefined) {
           su = ln.h;
@@ -31,9 +35,11 @@
         if (ln.g) ln.g.forEach(function (sg) {
           var k = su + ':' + sg.a;
           if (ayahPage[k] === undefined) ayahPage[k] = pi;
+          if (firstOrd === null) firstOrd = ayahOrd[k];
         });
       });
       pageSu[pi] = [first, su];
+      pageJuz[pi] = firstOrd;
     });
     Q.juz.forEach(function (j, i) {
       var p = ayahPage[j[0] + ':' + j[1]];
@@ -41,9 +47,11 @@
     });
   })();
 
+  /* The juz label is the juz of the page's first ayah: a juz that begins half way down a page
+     starts on the next page, which is how the printed mushaf numbers its pages. */
   function juzOf(page) {
-    var best = 1;
-    for (var j = 1; j <= 30; j++) if (juzPage[j] !== undefined && juzPage[j] <= page) best = j;
+    var best = 1, o = pageJuz[page];
+    for (var j = 1; j <= 30; j++) if (juzOrd[j] !== undefined && juzOrd[j] <= o) best = j;
     return best;
   }
   // Only surahs whose sections come from the book are shown; our own readings stay behind a flag
@@ -114,7 +122,6 @@
       frag.appendChild(line);
     });
     pageEl.replaceChildren(frag);
-    fitPage();
     var su0 = pageSu[S.page][0], su1 = pageSu[S.page][1];
     $('#surahName').textContent = su0 === su1 ? Q.surahs[su0 - 1].name : Q.surahs[su0 - 1].name + ' ← ' + Q.surahs[su1 - 1].name;
     $('#posInfo').textContent = 'الجزء ' + ar(juzOf(S.page)) + ' · صفحة ' + ar(S.page + 1) + ' من ' + ar(TOTAL);
@@ -122,7 +129,11 @@
     $('#prev').disabled = S.page === 0;
     $('#next').disabled = S.page === TOTAL - 1;
     S.surah = su0;
+    /* the topic key bar sits above the page and can be several rows tall, so the page is
+       fitted only after the bar has been laid out: fitting first leaves the page too tall
+       on any page where the bar grows, and its last line ends up under the footer. */
     renderKey(su0, su1);
+    fitPage();
     if (S.page > S.maxPage) S.maxPage = S.page;
     save();
     updateKhatma();
