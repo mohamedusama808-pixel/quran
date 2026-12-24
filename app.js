@@ -1,4 +1,4 @@
-/* مصحف — layout engine + UI. Text: Tanzil (CC BY 3.0, verbatim). Font: Amiri Quran (OFL 1.1). */
+/* مصحف — layout engine + UI. Text: Tanzil (CC BY 3.0, verbatim). Fonts: Scheherazade New, Amiri Quran (OFL 1.1). */
 (function () {
   'use strict';
   var Q = window.QURAN, P = window.PAGES, T = window.TOPICS || { surahs: {}, source: '' };
@@ -9,7 +9,7 @@
 
   /* ---------------- state ---------------- */
   var KEY = 'mushaf.v1';
-  var S = { page: 0, maxPage: 0, theme: 'auto', zoom: 1, topicMode: 'all', topicSel: 1, khatma: { start: null, days: 30 }, surah: 1 };
+  var S = { page: 0, maxPage: 0, theme: 'auto', zoom: 1, font: 'shahrazad', topicMode: 'all', topicSel: 1, khatma: { start: null, days: 30 }, surah: 1 };
   try { var raw = localStorage.getItem(KEY); if (raw) Object.assign(S, JSON.parse(raw)); } catch (e) {}
   if (S.page >= TOTAL) S.page = 0;
   (function () { var m = /[?&]theme=(dark|light)/.exec(location.search); if (m) S.theme = m[1]; })();
@@ -473,16 +473,28 @@
       [['auto', 'تلقائي'], ['light', 'فاتح'], ['dark', 'داكن']].map(function (x) {
         return '<button data-v="' + x[0] + '" class="' + (S.theme === x[0] ? 'on' : '') + '">' + x[1] + '</button>';
       }).join('') + '</div>' +
+      '<div class="hint">الخط</div>' +
+      '<div class="seg" id="fnt">' +
+      [['shahrazad', 'شهرزاد'], ['amiri', 'أميري قرآن']].map(function (x) {
+        return '<button data-v="' + x[0] + '" class="' + ((S.font || 'shahrazad') === x[0] ? 'on' : '') + '">' + x[1] + '</button>';
+      }).join('') + '</div>' +
       '<div class="hint">حجم الصفحة</div>' +
       '<div class="zoomrow"><span class="hint">أ</span><input type="range" id="zm" min="100" max="240" value="' + Math.round(S.zoom * 100) + '"><span style="font-size:19px">أ</span></div>' +
       '<div class="hint" style="margin-top:6px">كل الصفحات: ' + ar(TOTAL) + ' صفحة · ' + ar(15) + ' سطر في الصفحة.</div>' +
       '<button class="btn" id="lic">الترخيص والمصادر</button>' +
-      '<div class="src">النص: مشروع تنزيل (CC BY 3.0) · الخط: Amiri Quran (OFL 1.1)</div>';
+      '<div class="src">النص: مشروع تنزيل (CC BY 3.0) · الخطوط: شهرزاد وأميري قرآن (OFL 1.1)</div>';
     openSheet(h);
     $('#thm').onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return;
       S.theme = b.dataset.v; save(); applyTheme();
       Array.prototype.forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); });
+    };
+    $('#fnt').onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      S.font = b.dataset.v; save(); applyFont();
+      Array.prototype.forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); });
+      var go = function () { render(); };
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(go); else setTimeout(go, 80);
     };
     $('#zm').oninput = function () { S.zoom = this.value / 100; applyZoom(); save(); };
     $('#lic').onclick = function () { location.href = 'licences.html'; };
@@ -490,6 +502,7 @@
 
   /* ---------------- theme + zoom ---------------- */
   function applyTheme() { document.documentElement.dataset.theme = S.theme; }
+  function applyFont() { document.documentElement.dataset.qfont = (S.font === 'amiri') ? 'amiri' : 'shahrazad'; }
   var baseW = 358, padX = 32, padY = 22;
   var curFs = 19, curContent = 358;
   function fit() { applyZoom(); }
@@ -624,6 +637,7 @@
 
   /* ---------------- boot ---------------- */
   applyTheme();
+  applyFont();
   fromHash();
   applyTopicMode();
   fit();

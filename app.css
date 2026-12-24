@@ -1,11 +1,14 @@
 @font-face{font-family:"Amiri Quran";src:url("fonts/AmiriQuran-Regular.ttf") format("truetype");font-display:block}
+@font-face{font-family:"Scheherazade New";src:url("fonts/ScheherazadeNew-Regular.ttf") format("truetype");font-display:block}
 @font-face{font-family:"Old Madina";src:url("fonts/OldMadina-Regular.woff2") format("woff2");font-display:block}
 :root{
+  --qfont:"Scheherazade New","Amiri Quran",serif;
   --paper:#f9f3e5; --paper2:#e3d9c1; --ink:#1c1812; --ink2:#5c5344;
   --line:#e2d6ba; --edge:#d0c2a0; --accent:#8b6a33; --sheet:#f9f3e5;
   --shadow:0 1px 3px rgba(70,50,20,.09);
   --fs:18.6px; --chip:#b6a580; --chipfill:rgba(255,255,255,.5);
 }
+:root[data-qfont="amiri"]{--qfont:"Amiri Quran","Scheherazade New",serif}
 @media (prefers-color-scheme:dark){
   :root[data-theme="auto"]{
     --paper:#17140f; --paper2:#0d0c0a; --ink:#e2dac6; --ink2:#9b9382;
@@ -62,7 +65,7 @@ body{
   background-image:linear-gradient(180deg,rgba(120,92,44,.05),rgba(120,92,44,0) 24%,rgba(120,92,44,0) 76%,rgba(120,92,44,.055));
   box-shadow:inset 0 0 0 3px var(--paper),inset 0 0 0 4px #cbb98f,inset 0 0 0 6px var(--paper),inset 0 0 0 7px #ddcfad,var(--shadow);
   padding:4px 16px 12px;width:calc(100vw - 16px);max-width:414px;
-  font-family:"Old Madina","Amiri Quran","Amiri",serif;font-size:var(--fs);color:var(--ink);
+  font-family:var(--qfont);font-size:var(--fs);color:var(--ink);
   display:flex;flex-direction:column;gap:0;
 }
 .ln{display:flex;justify-content:space-between;align-items:baseline;height:var(--lh,2.05em);direction:rtl;overflow:hidden}
