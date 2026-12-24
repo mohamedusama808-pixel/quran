@@ -303,16 +303,20 @@
   $('#pnum').onclick = function () { openIndex('page'); };
   $('#btnIndex').onclick = function () { openIndex('surah'); };
   $('#btnTopics').onclick = function () { openTopics(); };
+  $('#btnSet').onclick = function () { openSettings(); };
   $('#khatma').onclick = function () { openKhatma(); };
 
   /* ---------------- sheet ---------------- */
   var sheet = $('#sheet'), sheetIn = $('#sheetIn'), scrim = $('#scrim');
+  var sheetOpenedAt = 0;
   function openSheet(html) {
     sheetIn.innerHTML = '<div class="grab"></div>' + html;
-    sheet.hidden = false; scrim.hidden = false;
+    sheet.hidden = false; scrim.hidden = false; sheetOpenedAt = Date.now();
   }
   function closeSheet() { sheet.hidden = true; scrim.hidden = true; sheetIn.innerHTML = ''; }
-  scrim.onclick = closeSheet;
+  /* the click a touch synthesises after touchend lands on the scrim that the same
+     touch just revealed, which used to close a word card the moment it opened */
+  scrim.onclick = function () { if (Date.now() - sheetOpenedAt < 500) return; closeSheet(); };
 
   /* ---------------- word meaning ---------------- */
   var loading = {};
@@ -469,10 +473,12 @@
   /* ---------------- settings (long-press the title) ---------------- */
   function openSettings() {
     var h = '<h3>الإعدادات</h3>' +
+      '<div class="hint">المظهر</div>' +
       '<div class="seg" id="thm">' +
-      [['auto', 'تلقائي'], ['light', 'فاتح'], ['dark', 'داكن']].map(function (x) {
+      [['auto', 'تلقائي'], ['light', 'نهاري'], ['dark', 'ليلي']].map(function (x) {
         return '<button data-v="' + x[0] + '" class="' + (S.theme === x[0] ? 'on' : '') + '">' + x[1] + '</button>';
       }).join('') + '</div>' +
+      '<div class="hint" style="margin:-6px 0 12px">تلقائي يتبع إعداد الموبايل.</div>' +
       '<div class="hint">الخط</div>' +
       '<div class="seg" id="fnt">' +
       [['shahrazad', 'شهرزاد'], ['amiri', 'أميري قرآن']].map(function (x) {
@@ -526,16 +532,20 @@
   }
 
   /* ---------------- gestures ---------------- */
-  var t0 = null, moved = false, lastTap = 0, pinch = null;
+  var t0 = null, moved = false, lastTap = 0, pinch = null, axis = null, swiped = false;
+  function sheetOpen() { return !sheet.hidden; }
+  function canTurn() { return !sheetOpen() && S.zoom < 1.05 && t0 && !t0.edge; }
   stage.addEventListener('touchstart', function (e) {
     if (e.touches.length === 2) {
       pinch = { d: dist(e.touches), z: S.zoom };
+      axis = null; t0 = null;
       return;
     }
     if (e.touches.length === 1) {
       var t = e.touches[0];
-      t0 = { x: t.clientX, y: t.clientY, time: Date.now() };
-      moved = false;
+      t0 = { x: t.clientX, y: t.clientY, time: Date.now(),
+             edge: t.clientX < 18 || t.clientX > (window.innerWidth - 18) };
+      moved = false; axis = null; swiped = false;
     }
   }, { passive: true });
   stage.addEventListener('touchmove', function (e) {
@@ -546,11 +556,19 @@
       applyZoom();
       return;
     }
-    if (t0) {
-      var t = e.touches[0];
-      if (Math.abs(t.clientX - t0.x) > 8 || Math.abs(t.clientY - t0.y) > 8) moved = true;
+    if (!t0 || e.touches.length !== 1) return;
+    var t = e.touches[0], dx = t.clientX - t0.x, dy = t.clientY - t0.y;
+    if (Math.abs(dx) > 8 || Math.abs(dy) > 8) moved = true;
+    /* settle the axis once per gesture: clearly vertical stays a scroll, clearly
+       horizontal becomes a page turn, and it does not switch halfway through. */
+    if (!axis && (Math.abs(dx) > 12 || Math.abs(dy) > 12)) {
+      axis = Math.abs(dx) > Math.abs(dy) * 1.5 ? 'x' : 'y';
     }
+    /* once the gesture is ours, consume it, so the browser does not read it as its
+       own back-swipe (Chrome) or edge navigation (Safari). Vertical stays untouched. */
+    if (axis === 'x' && canTurn()) e.preventDefault();
   }, { passive: false });
+  stage.addEventListener('touchcancel', function () { t0 = null; pinch = null; axis = null; }, { passive: true });
   stage.addEventListener('touchend', function (e) {
     if (pinch) {
       if (e.touches.length === 0) { pinch = null; save(); }
@@ -559,15 +577,22 @@
     if (!t0) return;
     var t = e.changedTouches[0];
     var dx = t.clientX - t0.x, dy = t.clientY - t0.y, dt = Date.now() - t0.time;
+    /* one horizontal gesture turns one page, at normal zoom, with no sheet open.
+       Left is forward, the same direction as the › button and the arrow keys. */
+    if (axis === 'x' && !swiped && canTurn() &&
+        Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+      swiped = true;
+      lastTouch = Date.now();          /* swallow the click a swipe would otherwise fire */
+      if (dx < 0) go(S.page + 1); else go(S.page - 1);
+      t0 = null;
+      return;
+    }
     if (!moved && dt < 350) {
       var now = Date.now();
-      if (now - lastTap < 300) { S.zoom = S.zoom > 1.05 ? 1 : 1.8; applyZoom(); save(); lastTap = 0; return; }
+      if (now - lastTap < 300) { S.zoom = S.zoom > 1.05 ? 1 : 1.8; applyZoom(); save(); lastTap = 0; t0 = null; return; }
       lastTap = now;
       var w = e.target.closest ? e.target.closest('.w') : null;
-      if (w && S.zoom < 1.05) { lastTouch = Date.now(); openWord(+w.dataset.s, +w.dataset.a, +w.dataset.i); return; }
-    }
-    if (!moved && dt < 400 && Math.abs(dx) > 45 && Math.abs(dy) < 60 && S.zoom < 1.05) {
-      if (dx < 0) go(S.page + 1); else go(S.page - 1);
+      if (w && S.zoom < 1.05) { lastTouch = Date.now(); t0 = null; openWord(+w.dataset.s, +w.dataset.a, +w.dataset.i); return; }
     }
     t0 = null;
   }, { passive: true });
