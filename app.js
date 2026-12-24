@@ -162,14 +162,29 @@
       if (nat > maxNat) maxNat = nat;
     }
     var scale = maxNat > 0 ? W / maxNat : 1;
-    scale = Math.max(0.8, Math.min(1.6, scale));
+    /* No floor worth clipping for: a word hidden under the frame is worse than small type,
+       so the fit may shrink as far as it needs. The loop below guarantees the rest. */
+    scale = Math.max(0.35, Math.min(1.6, scale));
     var rows = pageEl.children.length || 15;
     var availH = (stage.clientHeight || 600) - 14 - padY;
     var lh = availH / rows;
     var fs = Math.min(curFs * scale, lh / 1.72);
     pageEl.style.fontSize = fs.toFixed(2) + 'px';
     pageEl.style.setProperty('--lh', lh.toFixed(1) + 'px');
-    justifyLines();
+    /* Justification adds gaps on top of the words' own widths, so measure what actually
+       landed and shrink again until no line is wider than its frame. */
+    for (var pass = 0; pass < 8; pass++) {
+      justifyLines();
+      var over = 0, frame = 0;
+      for (var q = 0; q < lines.length; q++) {
+        var o = lines[q].scrollWidth - lines[q].clientWidth;
+        if (o > over) over = o;
+        if (lines[q].clientWidth > frame) frame = lines[q].clientWidth;
+      }
+      if (over <= 1 || frame <= 0) break;
+      fs = Math.max(4, fs * Math.max(0.6, frame / (frame + over)));
+      pageEl.style.fontSize = fs.toFixed(2) + 'px';
+    }
     centreBands();
   }
 
