@@ -137,6 +137,7 @@ footer{flex:0 0 auto;background:var(--paper2);border-top:1px solid var(--edge);p
 }
 /* ---------- sheet ---------- */
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.32);z-index:20;backdrop-filter:blur(1px)}
+.sheet[hidden],.scrim[hidden]{display:none!important}
 .sheet{
   position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--sheet);
   border-radius:18px 18px 0 0;box-shadow:0 -8px 40px rgba(0,0,0,.25);
