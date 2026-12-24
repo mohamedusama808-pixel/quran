@@ -1,5 +1,5 @@
 /* مصحف service worker — offline first */
-const V = 'mushaf-v15';
+const V = 'mushaf-v16';
 const CORE = [
   './', 'index.html', 'app.css', 'app.js', 'manifest.webmanifest', 'licences.html',
   'data/quran.js', 'data/pages.js', 'data/topics.js',

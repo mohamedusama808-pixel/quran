@@ -267,7 +267,7 @@
       if (named) h += '<span class="kname">' + label + '</span>';
       g.list.forEach(function (t) {
         var i = topicsOf(g.su).indexOf(t);
-        var c = ['47 111 208', '178 78 34', '22 128 106', '154 106 20', '110 76 168', '176 62 110'][i % 6];
+        var c = 'var(--t' + ((i % 6) + 1) + ')';
         var on = (S.topicMode === 'one' && S.topicSel === i + 1) ? ' on' : '';
         h += '<button class="chip' + on + '" data-k="' + (i + 1) + '" style="--c:' + c + '"><i></i>' + t.t + '</button>';
       });
@@ -411,7 +411,7 @@
     }
     var h = '<h3>مواضيع سورة ' + Q.surahs[su - 1].name + '</h3><div class="hint" style="margin-bottom:8px">اضغط على الموضوع تنط له.</div>';
     list.forEach(function (t, i) {
-      var c = ['47 111 208', '178 78 34', '22 128 106', '154 106 20', '110 76 168', '176 62 110'][i % 6];
+      var c = 'var(--t' + ((i % 6) + 1) + ')';
       h += '<div class="row" data-a="' + t.from + '" style="--c:' + c + '"><span class="dot"></span><span class="t">' + t.t + '</span><span class="n" dir="ltr">' + ar(t.from) + '–' + ar(t.to) + '</span></div>';
     });
     var fromBook = T.src && T.src[String(su)] === 'book';
@@ -475,7 +475,7 @@
     var h = '<h3>الإعدادات</h3>' +
       '<div class="hint">المظهر</div>' +
       '<div class="seg" id="thm">' +
-      [['auto', 'تلقائي'], ['light', 'نهاري'], ['dark', 'ليلي']].map(function (x) {
+      [['auto', 'تلقائي'], ['light', 'نهاري'], ['warm', 'دافئ'], ['dark', 'ليلي']].map(function (x) {
         return '<button data-v="' + x[0] + '" class="' + (S.theme === x[0] ? 'on' : '') + '">' + x[1] + '</button>';
       }).join('') + '</div>' +
       '<div class="hint" style="margin:-6px 0 12px">تلقائي يتبع إعداد الموبايل.</div>' +
