@@ -576,14 +576,8 @@
         return '<button data-v="' + x[0] + '" class="' + (S.theme === x[0] ? 'on' : '') + '">' + x[1] + '</button>';
       }).join('') + '</div>' +
       '<div class="hint" style="margin:-6px 0 12px">تلقائي يتبع إعداد الموبايل.</div>' +
-      '<div class="hint">الخط</div>' +
-      '<div class="seg" id="fnt">' +
-      [['shahrazad', 'شهرزاد'], ['amiri', 'أميري قرآن']].map(function (x) {
-        return '<button data-v="' + x[0] + '" class="' + ((S.font || 'shahrazad') === x[0] ? 'on' : '') + '">' + x[1] + '</button>';
-      }).join('') + '</div>' +
-      '<div class="hint">حجم الصفحة</div>' +
-      '<div class="zoomrow"><span class="hint">أ</span><input type="range" id="zm" min="100" max="240" value="' + Math.round(S.zoom * 100) + '"><span style="font-size:19px">أ</span></div>' +
       '<div class="hint" style="margin-top:6px">كل الصفحات: ' + ar(TOTAL) + ' صفحة · ' + ar(15) + ' سطر في الصفحة.</div>' +
+      '<div class="hint">الصفحة مكتوبة بخط المصحف، والتكبير بالصبعين.</div>' +
       '<button class="btn" id="lic">الترخيص والمصادر</button>' +
       '<div class="src">النص: مشروع تنزيل (CC BY 3.0) · الخطوط: شهرزاد وأميري قرآن (OFL 1.1)</div>';
     openSheet(h);
@@ -592,20 +586,13 @@
       S.theme = b.dataset.v; save(); applyTheme();
       Array.prototype.forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); });
     };
-    $('#fnt').onclick = function (e) {
-      var b = e.target.closest('button'); if (!b) return;
-      S.font = b.dataset.v; save(); applyFont();
-      Array.prototype.forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); });
-      var go = function () { render(); };
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(go); else setTimeout(go, 80);
-    };
-    $('#zm').oninput = function () { S.zoom = this.value / 100; applyZoom(); save(); };
     $('#lic').onclick = function () { location.href = 'licences.html'; };
   }
 
   /* ---------------- theme + zoom ---------------- */
   function applyTheme() { document.documentElement.dataset.theme = S.theme; }
-  function applyFont() { document.documentElement.dataset.qfont = (S.font === 'amiri') ? 'amiri' : 'shahrazad'; }
+  /* the page is set in one mushaf font and does not change: no picker, no stored choice */
+  function applyFont() { document.documentElement.dataset.qfont = 'shahrazad'; }
   var baseW = 358, padX = 32, padY = 22;
   var curFs = 19, curContent = 358;
   function fit() { applyZoom(); }

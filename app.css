@@ -10,7 +10,6 @@
   /* topic colours, one source per theme: the letters and the key dots read the same tokens */
   --t1:26 74 148; --t2:140 62 16; --t3:12 92 74; --t4:110 74 8; --t5:80 48 140; --t6:140 36 84;
 }
-:root[data-qfont="amiri"]{--qfont:"Amiri Quran","Scheherazade New",serif}
 @media (prefers-color-scheme:dark){
   :root[data-theme="auto"]{
     --paper:#17140f; --paper2:#0d0c0a; --ink:#e2dac6; --ink2:#9b9382;
