@@ -1,28 +1,29 @@
-@font-face{font-family:"Amiri Quran";src:url("fonts/AmiriQuran-Regular.ttf") format("truetype");font-display:block}
-@font-face{font-family:"Scheherazade New";src:url("fonts/ScheherazadeNew-Regular.ttf") format("truetype");font-display:block}
+@font-face{font-family:"Amiri Quran";src:url("fonts/AmiriQuran-Regular.woff2") format("woff2"),url("fonts/AmiriQuran-Regular.ttf") format("truetype");font-display:block}
+@font-face{font-family:"Scheherazade New";src:url("fonts/ScheherazadeNew-Regular.woff2") format("woff2"),url("fonts/ScheherazadeNew-Regular.ttf") format("truetype");font-display:block}
 @font-face{font-family:"Old Madina";src:url("fonts/OldMadina-Regular.woff2") format("woff2");font-display:block}
 :root{
   --qfont:"Scheherazade New","Amiri Quran",serif;
   --paper:#f9f3e5; --paper2:#e3d9c1; --ink:#1c1812; --ink2:#5c5344;
   --line:#e2d6ba; --edge:#d0c2a0; --accent:#8b6a33; --sheet:#f9f3e5;
   --shadow:0 1px 3px rgba(70,50,20,.09);
-  --fs:18.6px; --chip:#b6a580; --chipfill:rgba(255,255,255,.5);
+  --fs:18.6px; --chip:#b6a580; --chipfill:rgba(255,255,255,.5); --foot:#5c5344;
 }
 :root[data-qfont="amiri"]{--qfont:"Amiri Quran","Scheherazade New",serif}
 @media (prefers-color-scheme:dark){
   :root[data-theme="auto"]{
     --paper:#17140f; --paper2:#0d0c0a; --ink:#e2dac6; --ink2:#9b9382;
     --line:#2b2620; --edge:#3b342a; --accent:#c6a86f; --sheet:#17140f;
-    --shadow:0 2px 10px rgba(0,0,0,.55); --chip:#554b3a; --chipfill:rgba(234,227,209,.05);
+    --shadow:0 2px 10px rgba(0,0,0,.55); --chip:#554b3a; --chipfill:rgba(234,227,209,.05); --foot:#cfc7b4;
   }
 }
 :root[data-theme="dark"]{
   --paper:#17140f; --paper2:#0d0c0a; --ink:#e2dac6; --ink2:#9b9382;
   --line:#2b2620; --edge:#3b342a; --accent:#c6a86f; --sheet:#17140f;
-  --shadow:0 2px 10px rgba(0,0,0,.55); --chip:#554b3a; --chipfill:rgba(234,227,209,.05);
+  --shadow:0 2px 10px rgba(0,0,0,.55); --chip:#554b3a; --chipfill:rgba(234,227,209,.05); --foot:#cfc7b4;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}
+html{height:100%}
+body{height:100vh;height:100dvh}
 body{
   margin:0;background:var(--paper2);color:var(--ink);
   font-family:"SF Arabic","Geeza Pro","Segoe UI",system-ui,-apple-system,"Noto Naskh Arabic",sans-serif;
@@ -119,7 +120,7 @@ body[data-topic-mode="one"][data-sel="6"] .w[data-t="6"]{color:rgb(140 36 84)}
 /* ---------- footer ---------- */
 footer{flex:0 0 auto;background:var(--paper2);border-top:1px solid var(--edge);padding:7px 12px calc(7px + env(safe-area-inset-bottom))}
 .khatma{padding:2px 0 6px}
-.krow{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;color:var(--ink2)}
+.krow{display:flex;justify-content:space-between;align-items:baseline;font-size:11.5px;color:var(--foot)}
 .klabel{font-weight:600;color:var(--ink)}
 .kstat{font-variant-numeric:tabular-nums}
 .kbar{height:4px;border-radius:3px;background:var(--line);margin-top:5px;overflow:hidden}
@@ -130,7 +131,7 @@ footer{flex:0 0 auto;background:var(--paper2);border-top:1px solid var(--edge);p
   font-size:22px;line-height:1;padding:0 0 3px;
 }
 .nav:active{background:var(--line)}
-.nav:disabled{opacity:.3}
+.nav:disabled{opacity:.55}
 .pnum{
   flex:1;height:40px;border:1px solid var(--line);border-radius:11px;background:transparent;color:var(--ink);
   font-size:13px;font-variant-numeric:tabular-nums;

@@ -644,6 +644,10 @@
   if (location.search.indexOf('flow') >= 0) { renderFlow(); } else { render(); }
   window.addEventListener('resize', function () { fit(); render(); });
   window.addEventListener('orientationchange', function () { setTimeout(function () { fit(); render(); }, 250); });
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { centreBands(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () {
+    /* Safari lays out with the fallback's metrics and does not always relayout the flex word
+       boxes when the webfont arrives; one re-render after the font is in fixes that. */
+    render(); centreBands();
+  });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 })();
