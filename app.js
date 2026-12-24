@@ -339,7 +339,15 @@
     sheetIn.innerHTML = '<div class="grab"></div>' + html;
     sheet.hidden = false; scrim.hidden = false; sheetOpenedAt = Date.now();
   }
-  function closeSheet() { sheet.hidden = true; scrim.hidden = true; sheetIn.innerHTML = ''; }
+  function closeSheet() {
+    sheet.hidden = true; scrim.hidden = true; sheetIn.innerHTML = '';
+    /* a build that arrived while he was reading lands now, at a quiet moment */
+    if (pendingReload) {
+      var v = pendingReload; pendingReload = null;
+      try { sessionStorage.setItem(RELOAD_KEY, v); } catch (e) {}
+      location.reload();
+    }
+  }
   /* the click a touch synthesises after touchend lands on the scrim that the same
      touch just revealed, which used to close a word card the moment it opened */
   scrim.onclick = function () { if (Date.now() - sheetOpenedAt < 500) return; closeSheet(); };
@@ -789,4 +797,26 @@
     render(); centreBands();
   });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+
+  /* ---- land on the new build without asking him to close and reopen the tab ----
+     The worker serves files cache-first, so an open page keeps running the previous build
+     until it loads again. When a new worker activates it messages every page; the page
+     reloads itself once for that version, and only once: the version is written to
+     sessionStorage before reloading, so a second message for the same version is ignored.
+     It also waits while a sheet or the tafsir card is open, and reloads when that closes. */
+  var RELOAD_KEY = 'mushaf.reloadedFor';
+  var pendingReload = null;
+  function buildReload(v) {
+    if (!v) return;
+    if (sessionStorage.getItem(RELOAD_KEY) === v) return;
+    if (sheetOpen()) { pendingReload = v; return; }
+    try { sessionStorage.setItem(RELOAD_KEY, v); } catch (e) {}
+    location.reload();
+  }
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', function (e) {
+      var d = e.data || {};
+      if (d.type === 'sw-activated') buildReload(d.v);
+    });
+  }
 })();
