@@ -1,5 +1,5 @@
 /* مصحف service worker — offline first */
-const V = 'mushaf-v16';
+const V = 'mushaf-v17';
 const CORE = [
   './', 'index.html', 'app.css', 'app.js', 'manifest.webmanifest', 'licences.html',
   'data/quran.js', 'data/pages.js', 'data/topics.js',
@@ -17,6 +17,15 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  /* tafsir ayat come from the Quranpedia API: cache-first, so an ayah read once
+     stays readable offline; everything else stays same-origin only */
+  if (url.hostname === 'api.quranpedia.net') {
+    e.respondWith(caches.open('tafsir-v1').then(c => c.match(req).then(hit => hit || fetch(req).then(res => {
+      if (res && res.ok) c.put(req, res.clone()).catch(() => {});
+      return res;
+    }))));
+    return;
+  }
   if (url.origin !== location.origin) return;
   e.respondWith(
     caches.match(req).then(hit => hit || fetch(req).then(res => {

@@ -167,6 +167,19 @@ footer{flex:0 0 auto;background:var(--paper2);border-top:1px solid var(--edge);p
 .zoomrow{display:flex;align-items:center;gap:10px;margin:10px 0 4px}
 .zoomrow input{flex:1}
 .src{font-size:11px;color:var(--ink2);margin-top:12px;line-height:1.6}
+/* ---------- ayah tafsir card ---------- */
+.acard .ahead{font-size:12px;color:var(--ink2);margin-bottom:4px}
+.acard .aaya{font-family:var(--qfont);font-size:18px;line-height:1.95;padding:4px 0 10px;border-bottom:1px solid var(--line)}
+.acard .aaya .mk{font-family:"Old Madina","Amiri Quran",serif;font-size:.8em;opacity:.95}
+.seg.wrap{flex-wrap:wrap}
+.seg.wrap button{flex:1 1 auto;padding:8px 5px;font-size:11.5px;white-space:nowrap}
+.acard .tbody{max-height:34vh;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  font-size:14px;line-height:1.9;white-space:pre-wrap;margin-top:10px;padding-inline-end:2px;color:var(--ink)}
+.acard .bname{font-size:11.5px;color:var(--ink2);margin-top:8px;text-align:start}
+.acard .afoot{display:flex;gap:8px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.acard .alink{flex:1;text-align:center;padding:10px;border-radius:11px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:13px}
+.acard .alink:active{background:var(--line)}
+.acard .asrc{font-size:10.5px;color:var(--ink2);text-decoration:none;white-space:nowrap}
 
 /* ---------- treatment 2 in dark (explicit, and auto when the device is dark) ---------- */
 :root[data-theme="dark"] .page{

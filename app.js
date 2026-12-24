@@ -9,7 +9,7 @@
 
   /* ---------------- state ---------------- */
   var KEY = 'mushaf.v1';
-  var S = { page: 0, maxPage: 0, theme: 'auto', zoom: 1, font: 'shahrazad', topicMode: 'all', topicSel: 1, khatma: { start: null, days: 30 }, surah: 1 };
+  var S = { page: 0, maxPage: 0, theme: 'auto', zoom: 1, font: 'shahrazad', topicMode: 'all', topicSel: 1, khatma: { start: null, days: 30 }, surah: 1, tafsirBook: 3 };
   try { var raw = localStorage.getItem(KEY); if (raw) Object.assign(S, JSON.parse(raw)); } catch (e) {}
   if (S.page >= TOTAL) S.page = 0;
   (function () { var m = /[?&]theme=(dark|light)/.exec(location.search); if (m) S.theme = m[1]; })();
@@ -340,7 +340,9 @@
       '<div class="tr" id="wtr">&nbsp;</div>' +
       '<div class="gl" id="wgl" style="color:var(--ink2);font-size:13px">…</div>' +
       '<div class="aya">' + ayah + ' <span class="mk">۝' + ar(a) + '</span></div>' +
-      '<div class="ref">سورة ' + Q.surahs[su - 1].name + ' · الآية ' + ar(a) + '</div></div>');
+      '<div class="ref">سورة ' + Q.surahs[su - 1].name + ' · الآية ' + ar(a) + '</div>' +
+      '<button class="btn" id="wtf">تفسير الآية</button></div>');
+    if ($('#wtf')) $('#wtf').onclick = function () { openAyah(su, a); };
     loadWbw(su).then(function (d) {
       var g = d && d[a] && d[a][i];
       var tr = document.getElementById('wtr'), gl = document.getElementById('wgl');
@@ -423,6 +425,101 @@
       var r = e.target.closest('.row[data-a]'); if (!r) return;
       go(ayahPage[su + ':' + r.dataset.a]); closeSheet();
     };
+  }
+
+  /* ---------------- ayah tafsir ----------------
+     Text comes from the Quranpedia API, which serves the same data as their dated dump
+     (version 2026-12-22, book ids taken from that dump and checked against its list of
+     books removed for copyright). Their licence allows use inside apps without
+     attribution; the source is credited in the card and in licences.html anyway.
+     The text is inserted as plain text, never as markup. */
+  var TF = {
+    books: [
+      { id: 3,   short: 'السعدي',   name: 'تيسير الكريم الرحمن' },
+      { id: 136, short: 'ابن كثير', name: 'تفسير القرآن العظيم' },
+      { id: 2,   short: 'البغوي',   name: 'معالم التنزيل' },
+      { id: 366, short: 'القرطبي',  name: 'الجامع لأحكام القرآن' },
+      { id: 4,   short: 'الطبري',   name: 'جامع البيان في تأويل آي القرآن' }
+    ],
+    mem: {}
+  };
+  function tfBook(id) { for (var i = 0; i < TF.books.length; i++) if (TF.books[i].id === id) return TF.books[i]; return TF.books[0]; }
+  function tfPlain(html) {
+    return String(html || '')
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<\/(p|h[1-6]|div|li|tr)>/gi, '\n')
+      .replace(/<[^>]*>/g, '')
+      .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&')
+      .replace(/\r/g, '')
+      .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n')
+      .trim();
+  }
+  function tfGet(su, a, id) {
+    var k = su + ':' + a + ':' + id;
+    if (TF.mem[k] !== undefined) return Promise.resolve(TF.mem[k]);
+    return fetch('https://api.quranpedia.net/v1/ayah/' + su + '/' + a + '/book/' + id, { mode: 'cors' })
+      .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then(function (d) {
+        var t = (d && d.content ? d.content : []).map(function (c) { return tfPlain(c.text); }).filter(Boolean).join('\n\n');
+        TF.mem[k] = t; return t;
+      });
+  }
+  function tfLoad(su, a, id, tried) {
+    tried = tried || [];
+    tried.push(id);
+    return tfGet(su, a, id).then(function (t) {
+      if (t) return { text: t, book: tfBook(id), fell: tried.length > 1 };
+      var next = [3, 2].filter(function (x) { return tried.indexOf(x) < 0; })[0];
+      if (next) return tfLoad(su, a, next, tried);
+      return { text: '', book: tfBook(id), fell: false };
+    });
+  }
+
+  function openAyah(su, a) {
+    var name = Q.surahs[su - 1].name;
+    var ayah = Q.surahs[su - 1].ayat[a - 1].join(' ');
+    var book = tfBook(S.tafsirBook || 3);
+    var h = '<div class="acard">' +
+      '<div class="ahead">سورة ' + name + ' · الآية ' + ar(a) + '</div>' +
+      '<div class="aaya">' + ayah + ' <span class="mk">۝' + ar(a) + '</span></div>' +
+      '<div class="seg wrap" id="tbk">' +
+        TF.books.map(function (b) {
+          return '<button data-b="' + b.id + '" class="' + (b.id === book.id ? 'on' : '') + '">' + b.short + '</button>';
+        }).join('') + '</div>' +
+      '<div class="tbody" id="tbody"><div class="hint">…</div></div>' +
+      '<div class="bname" id="bname"></div>' +
+      '<div class="afoot">' +
+        (su <= 60 || su >= 78
+          ? '<a class="alink" href="https://elsharawy.com/surah/' + su + '" target="_blank" rel="noopener noreferrer">استمع للشعراوي ↗</a>'
+          : '') +
+        '<a class="asrc" href="https://quranpedia.net" target="_blank" rel="noopener noreferrer">المصدر: quranpedia.net</a>' +
+      '</div></div>';
+    openSheet(h);
+    function show(id) {
+      var body = document.getElementById('tbody');
+      var cap = document.getElementById('bname');
+      if (!body) return;
+      body.innerHTML = '<div class="hint">…جارٍ تحميل التفسير</div>';
+      if (cap) cap.textContent = '';
+      tfLoad(su, a, id).then(function (r) {
+        var b2 = document.getElementById('tbody'), c2 = document.getElementById('bname');
+        if (!b2) return;
+        if (!r.text) { b2.innerHTML = '<div class="hint">لا يوجد نص لهذه الآية في هذا الكتاب.</div>'; return; }
+        b2.textContent = r.text;
+        b2.scrollTop = 0;
+        if (c2) c2.textContent = '— ' + r.book.name + (r.fell ? ' (لا يوجد نص في الكتاب المختار لهذه الآية)' : '');
+      }).catch(function () {
+        var b2 = document.getElementById('tbody');
+        if (b2) b2.innerHTML = '<div class="hint">تعذّر تحميل التفسير. افتح الصفحة وأنت متصل مرة واحدة، وبعدها يشتغل من غير نت.</div>';
+      });
+    }
+    $('#tbk').onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      S.tafsirBook = +b.dataset.b; save();
+      Array.prototype.forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); });
+      show(S.tafsirBook);
+    };
+    show(book.id);
   }
 
   /* ---------------- khatma ---------------- */
@@ -591,6 +688,8 @@
       var now = Date.now();
       if (now - lastTap < 300) { S.zoom = S.zoom > 1.05 ? 1 : 1.8; applyZoom(); save(); lastTap = 0; t0 = null; return; }
       lastTap = now;
+      var mk = e.target.closest ? e.target.closest('.mk') : null;
+      if (mk && S.zoom < 1.05) { var pw = mk.closest('.w'); lastTouch = Date.now(); t0 = null; openAyah(+pw.dataset.s, +pw.dataset.a); return; }
       var w = e.target.closest ? e.target.closest('.w') : null;
       if (w && S.zoom < 1.05) { lastTouch = Date.now(); t0 = null; openWord(+w.dataset.s, +w.dataset.a, +w.dataset.i); return; }
     }
@@ -599,6 +698,8 @@
   var lastTouch = 0;
   pageEl.addEventListener('click', function (e) {
     if (Date.now() - lastTouch < 700) return;
+    var mk = e.target.closest ? e.target.closest('.mk') : null;
+    if (mk && S.zoom < 1.05) { var pw = mk.closest('.w'); openAyah(+pw.dataset.s, +pw.dataset.a); return; }
     var w = e.target.closest ? e.target.closest('.w') : null;
     if (w && S.zoom < 1.05) openWord(+w.dataset.s, +w.dataset.a, +w.dataset.i);
   });
